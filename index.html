@@ -154,7 +154,28 @@ async function publishPost(){const content=$("postText").value.trim();if(!conten
 $("publishPost").addEventListener("click",publishPost);
 function updateUser(){const name=displayName||"Guest creator";$("profileName").textContent=name;$("communityCreatorName").textContent=name;$("communityCreatorBio").textContent=profileBio||"Your creator bio will appear here.";$("profileBio").value=profileBio;$("profileInterests").value=profileInterests;$("authButton").textContent=currentUser?"My profile":"Sign in"}
 function openAuth(){ $("authMessage").textContent="";$("authModal").classList.add("show");$("displayName").style.display=isSignup?"block":"none";$("authTitle").textContent=isSignup?"Create your account":"Welcome back";$("authDescription").textContent=isSignup?"Create an account to join the VECTRICK community.":"Sign in to your VECTRICK account.";$("authSubmit").textContent=isSignup?"Create account":"Sign in";$("authModeToggle").textContent=isSignup?"Already have an account? Sign in":"Need an account? Sign up"}
-$("authButton").addEventListener("click",()=>currentUser?go("profile"):openAuth());$("closeModal").addEventListener("click",()=>$("authModal").classList.remove("show"));$("authModal").addEventListener("click",e=>{if(e.target===$("authModal"))$("authModal").classList.remove("show")});$("authModeToggle").addEventListener("click",()=>{isSignup=!isSignup;openAuth()});
+$("authButton").addEventListener("click",()=>currentUser?go("profile"):openAuth());$("signOutButton").addEventListener("click",async()=>{
+  const button=$("signOutButton");
+  button.disabled=true;
+  button.textContent="Signing out...";
+
+  try{
+    const {error}=await supabaseClient.auth.signOut();
+
+    if(error){
+      toast("Could not sign out. Please try again.");
+      return;
+    }
+
+    toast("Signed out successfully!");
+  }catch(error){
+    console.error(error);
+    toast("Something went wrong. Please try again.");
+  }finally{
+    button.disabled=false;
+    button.textContent="Sign out";
+  }
+});$("closeModal").addEventListener("click",()=>$("authModal").classList.remove("show"));$("authModal").addEventListener("click",e=>{if(e.target===$("authModal"))$("authModal").classList.remove("show")});$("authModeToggle").addEventListener("click",()=>{isSignup=!isSignup;openAuth()});
 $("authSubmit").addEventListener("click",async()=>{const email=$("authEmail").value.trim(),password=$("authPassword").value,name=$("displayName").value.trim();if(!email||!password)return $("authMessage").textContent="Enter your email and password.";if(password.length<8)return $("authMessage").textContent="Password must be at least 8 characters.";if(isSignup&&name.length<2)return $("authMessage").textContent="Please enter a display name (at least 2 characters).";$("authSubmit").disabled=true;$("authMessage").textContent="Please wait...";let result;if(isSignup){result=await supabaseClient.auth.signUp({email,password,options:{data:{display_name:name}}});if(!result.error&&result.data.user){const {error:profileError}=await supabaseClient.from("profiles").upsert({id:result.data.user.id,display_name:name});if(profileError)console.warn("Profile save issue",profileError)}}else result=await supabaseClient.auth.signInWithPassword({email,password});$("authSubmit").disabled=false;if(result.error){$("authMessage").textContent=result.error.message;return}if(isSignup&&!result.data.session){$("authMessage").textContent="Account created. Check your email to confirm, then sign in.";return}$("authModal").classList.remove("show");toast(isSignup?"Account created!":"Signed in!");await initAuth()});
 async function initAuth(){const {data}=await supabaseClient.auth.getSession();currentUser=data.session?.user||null;if(currentUser){const {data:profile}=await supabaseClient.from("profiles").select("display_name").eq("id",currentUser.id).maybeSingle();displayName=profile?.display_name||currentUser.user_metadata?.display_name||currentUser.email?.split("@")[0]||"VECTRICK member";if(!profile?.display_name){const {error:upsertError}=await supabaseClient.from("profiles").upsert({id:currentUser.id,display_name:displayName});if(upsertError)console.warn("Profile upsert issue",upsertError)}if(profileBio.startsWith("Founder of VECTRICK"))profileBio="Gaming enthusiast, tech explorer and creator. Play • Create • Connect.";updateUser()}else{displayName="Guest creator";updateUser()}await loadPosts()}
 supabaseClient.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;setTimeout(()=>initAuth(),0)});
@@ -200,8 +221,12 @@ button,input,textarea{font:inherit}button{cursor:pointer}.app{display:grid;grid-
 <main class="main">
 <header class="topbar">
   <div class="search"><span>⌕</span><input id="searchInput" placeholder="Search VECTRICK..." aria-label="Search VECTRICK"></div>
-  <div class="top-actions"><span class="pill">✦ Community edition</span><button class="btn small" id="authButton">Sign in</button><img class="avatar avatar-image" id="topAvatar" src="assets/victor-vectrick-logo.png" alt="Victor VECTRICK logo"></div>
-</header>
+<div class="top-actions">
+  <span class="pill">✦ Community edition</span>
+  <button class="btn small" id="authButton">Sign in</button>
+  <button class="btn small secondary" id="signOutButton" style="display:none">Sign out</button>
+  <img class="avatar avatar-image" id="topAvatar" src="assets/victor-vectrick-logo.png" alt="Victor VECTRICK logo">
+</div></header>
 <div class="content">
 <section class="page active" id="page-home">
   <div class="hero"><div class="eyebrow">YOUR WORLD. YOUR NEXT LEVEL.</div><h1>Welcome to the <span class="gradient">next dimension.</span></h1><div class="founder-credit">✦ <span>Founded by Victor</span></div><p>Discover games, build skills, share ideas and connect with people who love gaming and technology.</p><button class="btn" onclick="go('discover')">Explore VECTRICK&nbsp; →</button> <button class="btn secondary" onclick="go('tech')">Start learning</button></div>
@@ -321,7 +346,16 @@ function updateUser(){const name=displayName||"Guest creator";$("profileName").t
 function openAuth(){ $("authMessage").textContent="";$("authModal").classList.add("show");$("displayName").style.display=isSignup?"block":"none";$("authTitle").textContent=isSignup?"Create your account":"Welcome back";$("authDescription").textContent=isSignup?"Create an account to join the VECTRICK community.":"Sign in to your VECTRICK account.";$("authSubmit").textContent=isSignup?"Create account":"Sign in";$("authModeToggle").textContent=isSignup?"Already have an account? Sign in":"Need an account? Sign up"}
 $("authButton").addEventListener("click",()=>currentUser?go("profile"):openAuth());$("closeModal").addEventListener("click",()=>$("authModal").classList.remove("show"));$("authModal").addEventListener("click",e=>{if(e.target===$("authModal"))$("authModal").classList.remove("show")});$("authModeToggle").addEventListener("click",()=>{isSignup=!isSignup;openAuth()});
 $("authSubmit").addEventListener("click",async()=>{const email=$("authEmail").value.trim(),password=$("authPassword").value,name=$("displayName").value.trim();if(!email||!password)return $("authMessage").textContent="Enter your email and password.";if(password.length<8)return $("authMessage").textContent="Password must be at least 8 characters.";if(isSignup&&name.length<2)return $("authMessage").textContent="Please enter a display name (at least 2 characters).";$("authSubmit").disabled=true;$("authMessage").textContent="Please wait...";let result;if(isSignup){result=await supabaseClient.auth.signUp({email,password,options:{data:{display_name:name}}});if(!result.error&&result.data.user){const {error:profileError}=await supabaseClient.from("profiles").upsert({id:result.data.user.id,display_name:name});if(profileError)console.warn("Profile save issue",profileError)}}else result=await supabaseClient.auth.signInWithPassword({email,password});$("authSubmit").disabled=false;if(result.error){$("authMessage").textContent=result.error.message;return}if(isSignup&&!result.data.session){$("authMessage").textContent="Account created. Check your email to confirm, then sign in.";return}$("authModal").classList.remove("show");toast(isSignup?"Account created!":"Signed in!");await initAuth()});
-async function initAuth(){const {data}=await supabaseClient.auth.getSession();currentUser=data.session?.user||null;if(currentUser){const {data:profile}=await supabaseClient.from("profiles").select("display_name").eq("id",currentUser.id).maybeSingle();displayName=profile?.display_name||currentUser.user_metadata?.display_name||currentUser.email?.split("@")[0]||"VECTRICK member";if(!profile?.display_name){const {error:upsertError}=await supabaseClient.from("profiles").upsert({id:currentUser.id,display_name:displayName});if(upsertError)console.warn("Profile upsert issue",upsertError)}if(profileBio.startsWith("Founder of VECTRICK"))profileBio="Gaming enthusiast, tech explorer and creator. Play • Create • Connect.";updateUser()}else{displayName="Guest creator";updateUser()}await loadPosts()}
+async function initAuth(){const {data}=await supabaseClient.auth.getSession();currentUser=data.session?.user||null;if(currentUser){const {data:profile}=await supabaseClient.from("profiles").select("display_name").eq("id",currentUser.id).maybeSingle();displayName=profile?.display_name||currentUser.user_metadata?.display_name||currentUser.email?.split("@")[0]||"VECTRICK member";if(!profile?.display_name){const {error:upsertError}=await supabaseClient.from("profiles").upsert({id:currentUser.id,display_name:displayName});if(upsertError)console.warn("Profile upsert issue",upsertError)}if(profileBio.startsWith("Founder of VECTRICK"))profileBio="Gaming enthusiast, tech explorer and creator. Play • Create • Connect.";function updateUser(){
+  const name=displayName||"Guest creator";
+  $("profileName").textContent=name;
+  $("communityCreatorName").textContent=name;
+  $("communityCreatorBio").textContent=profileBio||"Your creator bio will appear here.";
+  $("profileBio").value=profileBio;
+  $("profileInterests").value=profileInterests;
+  $("authButton").textContent=currentUser?"My profile":"Sign in";
+  $("signOutButton").style.display=currentUser?"inline-block":"none";
+}}else{displayName="Guest creator";updateUser()}await loadPosts()}
 supabaseClient.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;setTimeout(()=>initAuth(),0)});
 $("saveProfile").addEventListener("click",()=>{profileBio=$("profileBio").value.trim();profileInterests=$("profileInterests").value.trim();localStorage.setItem("nexora_bio",profileBio);localStorage.setItem("nexora_interests",profileInterests);updateUser();toast("Profile preview saved on this device. Public profile fields are not synced yet.")});
 function runSearch(){const q=$("searchInput").value.trim().toLowerCase();if(!q)return;const tiles=[...document.querySelectorAll(".page .tile")];const match=tiles.find(t=>t.innerText.toLowerCase().includes(q));if(match){const page=match.closest(".page");go(page.id.replace("page-",""));match.scrollIntoView({behavior:"smooth",block:"center"});match.style.outline="2px solid #8b5cf6";setTimeout(()=>match.style.outline="",1800);toast("Found a matching VECTRICK topic.")}else toast("No matching topic yet. Try gaming, coding, design or templates.")}
