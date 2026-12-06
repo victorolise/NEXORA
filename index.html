@@ -13,7 +13,34 @@ button,input,textarea{font:inherit}button{cursor:pointer}.app{display:grid;grid-
 .community-toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 14px}.filter-chip{border:1px solid var(--line);background:#ffffff07;color:#aaa8c7;border-radius:999px;padding:8px 12px;font-size:11px}.filter-chip.active{background:#8b5cf629;border-color:#8b5cf688;color:#eee7ff}.category-select{background:#090916;border:1px solid var(--line);border-radius:9px;color:#e9e5ff;padding:8px 10px;font-size:12px}.profile-mini{display:flex;align-items:center;gap:12px;padding:13px;border:1px solid var(--line);border-radius:13px;background:#ffffff05;margin-top:14px}.profile-mini .avatar{flex:none}.profile-mini p{font-size:11px;color:var(--muted);margin:2px 0 0}.profile-fields label{display:block;color:var(--muted);font-size:11px;margin:12px 0 4px}.profile-fields input,.profile-fields textarea{width:100%;background:#090916;border:1px solid var(--line);border-radius:9px;color:white;padding:10px;outline:none}.profile-fields textarea{min-height:75px;resize:vertical}.post-category{display:inline-block;margin:10px 0 0;font-size:10px;color:#c9b8ff;background:#8b5cf622;border:1px solid #8b5cf633;padding:4px 8px;border-radius:999px}.creator-preview{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}.creator-card{border:1px solid var(--line);border-radius:12px;padding:12px;background:#ffffff05}.creator-card strong{display:block;font-size:12px}.creator-card span{font-size:10px;color:var(--muted)}.creator-card button{margin-top:8px}
 @media(max-width:900px){.app{grid-template-columns:75px minmax(0,1fr)}.sidebar{padding:20px 10px}.brand{padding:0 8px 25px}.brand strong,.brand small,.nav-label,.nav button .nav-text,.side-bottom{display:none}.nav button{justify-content:center;padding:13px}.brand .logo{margin:auto}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.content{padding:24px}.topbar{padding:0 22px}}
 @media(max-width:620px){.app{display:block}.sidebar{height:auto;position:fixed;bottom:0;top:auto;left:0;right:0;width:100%;z-index:10;border-right:0;border-top:1px solid var(--line);padding:7px;background:#090916f5}.brand,.nav-label,.side-bottom{display:none}.nav{display:flex;justify-content:space-around}.nav button{padding:9px 10px}.nav button .nav-text{display:none}.topbar{height:62px;padding:0 14px}.search{width:65%}.pill{display:none}.content{padding:19px 14px 90px}.hero{padding:26px 22px;min-height:250px}.hero:after{font-size:210px;right:-15px;top:0}.grid{grid-template-columns:1fr 1fr;gap:9px}.tile{padding:13px}.tile p{font-size:11px}.two-col{grid-template-columns:1fr}.stat-row{gap:7px}.stat{padding:10px}.admin-grid{grid-template-columns:1fr 1fr}.admin-action{align-items:flex-start;flex-direction:column}.stat strong{font-size:18px}.stat span{font-size:10px}}
+
+/* VECTRICK delete confirmation */
+.delete-modal-backdrop{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,3,12,.78);backdrop-filter:blur(9px);opacity:0;visibility:hidden;transition:opacity .22s ease,visibility .22s ease}
+.delete-modal-backdrop.show{opacity:1;visibility:visible}
+.delete-modal{width:min(420px,100%);padding:28px;border:1px solid rgba(139,92,246,.42);border-radius:22px;background:linear-gradient(145deg,#17152b,#0d1020 70%);box-shadow:0 24px 90px rgba(0,0,0,.58),0 0 36px rgba(124,58,237,.14);transform:translateY(14px) scale(.96);transition:transform .24s cubic-bezier(.2,.8,.2,1)}
+.delete-modal-backdrop.show .delete-modal{transform:translateY(0) scale(1)}
+.delete-modal-icon{width:54px;height:54px;display:grid;place-items:center;margin-bottom:17px;border:1px solid rgba(248,113,113,.32);border-radius:17px;background:rgba(239,68,68,.10);font-size:25px}
+.delete-modal h2{margin:0 0 9px;font-size:21px}
+.delete-modal p{margin:0;color:var(--muted);font-size:13px;line-height:1.65}
+.delete-modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:24px;flex-wrap:wrap}
+.delete-modal-actions button{min-width:105px}
+.delete-modal .delete-danger{border:1px solid rgba(248,113,113,.45);background:linear-gradient(135deg,#dc4545,#a92e55);color:white}
+.delete-modal .delete-danger:hover{filter:brightness(1.12)}
+@media(max-width:420px){.delete-modal{padding:23px}.delete-modal-actions{flex-direction:column-reverse}.delete-modal-actions button{width:100%}}
+
 </style>
+<div class="delete-modal-backdrop" id="deleteConfirmModal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle" aria-describedby="deleteModalDescription">
+  <div class="delete-modal">
+    <div class="delete-modal-icon" aria-hidden="true">🗑️</div>
+    <span class="eyebrow">VECTRICK COMMUNITY</span>
+    <h2 id="deleteModalTitle">Delete this post?</h2>
+    <p id="deleteModalDescription">This will permanently remove your post and its comments and likes. This action cannot be undone.</p>
+    <div class="delete-modal-actions">
+      <button class="btn secondary" type="button" id="cancelDeletePost">Cancel</button>
+      <button class="btn delete-danger" type="button" id="confirmDeletePost">Delete post</button>
+    </div>
+  </div>
+</div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -185,17 +212,42 @@ async function editPost(postId){
   await loadPosts();
   toast("Your post has been updated.");
 }
+let pendingDeletePostId=null;
+function closeDeleteModal(){
+  const modal=$("deleteConfirmModal");
+  modal.classList.remove("show");
+  pendingDeletePostId=null;
+  $("confirmDeletePost").disabled=false;
+  $("confirmDeletePost").textContent="Delete post";
+}
 async function deletePost(postId){
   if(!currentUser){toast("Sign in first.");return}
   const post=posts.find(item=>item.id===postId);
   if(!post||post.user_id!==currentUser.id){toast("You can only delete your own posts.");return}
-  if(!confirm("Delete this post? Its comments and likes will also be removed. This cannot be undone."))return;
+  pendingDeletePostId=postId;
+  $("deleteConfirmModal").classList.add("show");
+}
+$("cancelDeletePost").addEventListener("click",closeDeleteModal);
+$("deleteConfirmModal").addEventListener("click",event=>{if(event.target===$("deleteConfirmModal"))closeDeleteModal()});
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&pendingDeletePostId)closeDeleteModal()});
+$("confirmDeletePost").addEventListener("click",async()=>{
+  const postId=pendingDeletePostId;
+  if(!postId||!currentUser)return;
+  const button=$("confirmDeletePost");
+  button.disabled=true;
+  button.textContent="Deleting...";
   const {error}=await supabaseClient.from("posts").delete().eq("id",postId).eq("user_id",currentUser.id);
-  if(error){console.error(error);toast("Could not delete your post. Please try again.");return}
+  if(error){
+    console.error(error);
+    closeDeleteModal();
+    toast("Could not delete your post. Please try again.");
+    return;
+  }
   commentsOpen.delete(postId);
+  closeDeleteModal();
   await loadPosts();
   toast("Your post has been deleted.");
-}
+});
 
 function updateUser(){const name=displayName||"Guest creator";$("profileName").textContent=name;$("communityCreatorName").textContent=name;$("communityCreatorBio").textContent=profileBio||"Your creator bio will appear here.";$("profileBio").value=profileBio;$("profileInterests").value=profileInterests;$("authButton").textContent=currentUser?"My profile":"Sign in";$("signOutButton").style.display=currentUser?"inline-block":"none"}
 function openAuth(){ $("authMessage").textContent="";$("authModal").classList.add("show");$("displayName").style.display=isSignup?"block":"none";$("authTitle").textContent=isSignup?"Create your account":"Welcome back";$("authDescription").textContent=isSignup?"Create an account to join the VECTRICK community.":"Sign in to your VECTRICK account.";$("authSubmit").textContent=isSignup?"Create account":"Sign in";$("authModeToggle").textContent=isSignup?"Already have an account? Sign in":"Need an account? Sign up"}
