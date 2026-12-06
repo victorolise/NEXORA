@@ -28,7 +28,29 @@ button,input,textarea{font:inherit}button{cursor:pointer}.app{display:grid;grid-
 .delete-modal .delete-danger:hover{filter:brightness(1.12)}
 @media(max-width:420px){.delete-modal{padding:23px}.delete-modal-actions{flex-direction:column-reverse}.delete-modal-actions button{width:100%}}
 
+
+/* VECTRICK edit post modal */
+.edit-post-area{display:block;width:100%;min-height:135px;resize:vertical;margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:13px;background:#090a18;color:var(--text);font:inherit;font-size:14px;line-height:1.6;outline:none;transition:border-color .2s,box-shadow .2s}
+.edit-post-area:focus{border-color:#8b5cf6;box-shadow:0 0 0 3px rgba(139,92,246,.13)}
+.edit-post-hint{display:flex;justify-content:space-between;gap:10px;margin-top:8px;color:var(--muted);font-size:11px}
+.edit-modal-icon{border-color:rgba(139,92,246,.35);background:rgba(139,92,246,.12)}
+.edit-modal-actions .edit-save{background:linear-gradient(135deg,#7657e8,#347bdc);color:#fff;border:1px solid rgba(167,139,250,.35)}
+
 </style>
+<div class="delete-modal-backdrop" id="editPostModal" role="dialog" aria-modal="true" aria-labelledby="editPostTitle" aria-describedby="editPostDescription">
+  <div class="delete-modal">
+    <div class="delete-modal-icon edit-modal-icon" aria-hidden="true">✎</div>
+    <span class="eyebrow">VECTRICK COMMUNITY</span>
+    <h2 id="editPostTitle">Edit your post</h2>
+    <p id="editPostDescription">Make your changes below, then save when you're ready.</p>
+    <textarea class="edit-post-area" id="editPostContent" maxlength="5000" aria-label="Edit post content" placeholder="Write your post..."></textarea>
+    <div class="edit-post-hint"><span>Keep it kind and constructive.</span><span id="editPostCharCount">0 / 5000</span></div>
+    <div class="delete-modal-actions edit-modal-actions">
+      <button class="btn secondary" type="button" id="cancelEditPost">Cancel</button>
+      <button class="btn edit-save" type="button" id="saveEditedPost">Save changes</button>
+    </div>
+  </div>
+</div>
 <div class="delete-modal-backdrop" id="deleteConfirmModal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle" aria-describedby="deleteModalDescription">
   <div class="delete-modal">
     <div class="delete-modal-icon" aria-hidden="true">🗑️</div>
@@ -198,20 +220,43 @@ function renderPosts(){const filtered=posts.filter(p=>activeFilter==="All"||acti
 document.querySelectorAll(".filter-chip").forEach(b=>b.addEventListener("click",()=>{activeFilter=b.dataset.filter;document.querySelectorAll(".filter-chip").forEach(x=>x.classList.toggle("active",x===b));renderPosts()}));
 async function publishPost(){const content=$("postText").value.trim();if(!content)return toast("Write something first.");if(!currentUser){openAuth();return toast("Sign in to publish a post.")}const {error}=await supabaseClient.from("posts").insert({user_id:currentUser.id,content});if(error){console.error(error);return toast("Post failed. Please try again.")}$("postText").value="";activeFilter="All";document.querySelectorAll(".filter-chip").forEach(x=>x.classList.toggle("active",x.dataset.filter==="All"));await loadPosts();toast("Your post is now shared with the community.")}
 $("publishPost").addEventListener("click",publishPost);
-async function editPost(postId){
+let pendingEditPostId=null;
+function closeEditPostModal(){
+  $("editPostModal").classList.remove("show");
+  pendingEditPostId=null;
+  $("saveEditedPost").disabled=false;
+  $("saveEditedPost").textContent="Save changes";
+}
+function editPost(postId){
   if(!currentUser){toast("Sign in first.");return}
   const post=posts.find(item=>item.id===postId);
   if(!post||post.user_id!==currentUser.id){toast("You can only edit your own posts.");return}
-  const updated=prompt("Edit your post:",post.content);
-  if(updated===null)return;
-  const content=updated.trim();
-  if(!content){toast("A post cannot be empty.");return}
-  if(content===post.content)return;
+  pendingEditPostId=postId;
+  $("editPostContent").value=post.content;
+  $("editPostCharCount").textContent=post.content.length+" / 5000";
+  $("editPostModal").classList.add("show");
+  setTimeout(()=>$("editPostContent").focus(),120);
+}
+$("editPostContent").addEventListener("input",()=>$("editPostCharCount").textContent=$("editPostContent").value.length+" / 5000");
+$("cancelEditPost").addEventListener("click",closeEditPostModal);
+$("editPostModal").addEventListener("click",event=>{if(event.target===$("editPostModal"))closeEditPostModal()});
+$("saveEditedPost").addEventListener("click",async()=>{
+  const postId=pendingEditPostId;
+  if(!postId||!currentUser)return;
+  const post=posts.find(item=>item.id===postId);
+  if(!post||post.user_id!==currentUser.id){closeEditPostModal();toast("You can only edit your own posts.");return}
+  const content=$("editPostContent").value.trim();
+  if(!content){toast("A post cannot be empty.");$("editPostContent").focus();return}
+  if(content===post.content){closeEditPostModal();return}
+  const button=$("saveEditedPost");
+  button.disabled=true;
+  button.textContent="Saving...";
   const {error}=await supabaseClient.from("posts").update({content}).eq("id",postId).eq("user_id",currentUser.id);
-  if(error){console.error(error);toast("Could not edit your post. Please try again.");return}
+  if(error){console.error(error);closeEditPostModal();toast("Could not edit your post. Please try again.");return}
+  closeEditPostModal();
   await loadPosts();
   toast("Your post has been updated.");
-}
+});
 let pendingDeletePostId=null;
 function closeDeleteModal(){
   const modal=$("deleteConfirmModal");
@@ -229,7 +274,7 @@ async function deletePost(postId){
 }
 $("cancelDeletePost").addEventListener("click",closeDeleteModal);
 $("deleteConfirmModal").addEventListener("click",event=>{if(event.target===$("deleteConfirmModal"))closeDeleteModal()});
-document.addEventListener("keydown",event=>{if(event.key==="Escape"&&pendingDeletePostId)closeDeleteModal()});
+document.addEventListener("keydown",event=>{if(event.key==="Escape"){if(pendingEditPostId)closeEditPostModal();else if(pendingDeletePostId)closeDeleteModal()}});
 $("confirmDeletePost").addEventListener("click",async()=>{
   const postId=pendingDeletePostId;
   if(!postId||!currentUser)return;
