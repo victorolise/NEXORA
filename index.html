@@ -63,6 +63,32 @@ button,input,textarea{font:inherit}button{cursor:pointer}.app{display:grid;grid-
     </div>
   </div>
 </div>
+<div class="delete-modal-backdrop" id="editCommentModal" role="dialog" aria-modal="true" aria-labelledby="editCommentTitle">
+  <div class="delete-modal">
+    <div class="delete-modal-icon edit-modal-icon" aria-hidden="true">✎</div>
+    <span class="eyebrow">VECTRICK COMMUNITY</span>
+    <h2 id="editCommentTitle">Edit your comment</h2>
+    <p>Update your comment below, then save your changes.</p>
+    <textarea class="edit-post-area" id="editCommentContent" maxlength="1000" aria-label="Edit comment" placeholder="Write your comment..."></textarea>
+    <div class="edit-post-hint"><span>Keep it kind and constructive.</span><span id="editCommentCharCount">0 / 1000</span></div>
+    <div class="delete-modal-actions edit-modal-actions">
+      <button class="btn secondary" type="button" id="cancelEditComment">Cancel</button>
+      <button class="btn edit-save" type="button" id="saveEditedComment">Save changes</button>
+    </div>
+  </div>
+</div>
+<div class="delete-modal-backdrop" id="deleteCommentModal" role="dialog" aria-modal="true" aria-labelledby="deleteCommentTitle">
+  <div class="delete-modal">
+    <div class="delete-modal-icon" aria-hidden="true">🗑️</div>
+    <span class="eyebrow">VECTRICK COMMUNITY</span>
+    <h2 id="deleteCommentTitle">Delete this comment?</h2>
+    <p>This comment will be permanently removed. This action cannot be undone.</p>
+    <div class="delete-modal-actions">
+      <button class="btn secondary" type="button" id="cancelDeleteComment">Cancel</button>
+      <button class="btn delete-danger" type="button" id="confirmDeleteComment">Delete comment</button>
+    </div>
+  </div>
+</div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -214,8 +240,48 @@ $("notificationsModal").addEventListener("click",e=>{if(e.target===$("notificati
 $("markAllRead").addEventListener("click",markAllNotificationsRead);
 function toggleComments(postId){if(commentsOpen.has(postId))commentsOpen.delete(postId);else commentsOpen.add(postId);renderPosts()}
 async function publishComment(event,postId){event.preventDefault();if(!currentUser){toast("Sign in to comment.");openAuth();return}if(commentBusy.has(postId))return;const form=event.currentTarget;const input=form.querySelector("input");const content=input.value.trim();if(!content)return toast("Write a comment first.");commentBusy.add(postId);const {error}=await supabaseClient.from("post_comments").insert({post_id:postId,user_id:currentUser.id,content});commentBusy.delete(postId);if(error){console.error(error);toast("Could not publish your comment. Please try again.");return}commentsOpen.add(postId);await loadPosts();toast("Comment posted!")}
-async function deleteComment(commentId,postId){if(!currentUser){toast("Sign in first.");return}if(!confirm("Delete your comment?"))return;const {error}=await supabaseClient.from("post_comments").delete().eq("id",commentId).eq("user_id",currentUser.id);if(error){console.error(error);toast("Could not delete your comment.");return}await loadPosts();toast("Comment deleted.")}
-async function editComment(commentId,postId){if(!currentUser){toast("Sign in first.");return}const comment=(commentsByPost[postId]||[]).find(item=>item.id===commentId);if(!comment||comment.user_id!==currentUser.id){toast("You can only edit your own comment.");return}const revised=prompt("Edit your comment:",comment.content);if(revised===null)return;const content=revised.trim();if(!content){toast("A comment cannot be empty.");return}if(content.length>1000){toast("Comments must be 1,000 characters or fewer.");return}if(content===comment.content)return;const {error}=await supabaseClient.from("post_comments").update({content}).eq("id",commentId).eq("user_id",currentUser.id);if(error){console.error(error);toast("Could not edit your comment. Please try again.");return}await loadPosts();toast("Comment updated.")}
+let pendingCommentEdit=null,pendingCommentDelete=null;
+function closeEditCommentModal(){$("editCommentModal").classList.remove("show");pendingCommentEdit=null;$("saveEditedComment").disabled=false;$("saveEditedComment").textContent="Save changes"}
+function editComment(commentId,postId){
+ if(!currentUser){toast("Sign in first.");return}
+ const comment=(commentsByPost[postId]||[]).find(item=>item.id===commentId);
+ if(!comment||comment.user_id!==currentUser.id){toast("You can only edit your own comment.");return}
+ pendingCommentEdit={commentId,postId,original:comment.content};
+ $("editCommentContent").value=comment.content;
+ $("editCommentCharCount").textContent=comment.content.length+" / 1000";
+ $("editCommentModal").classList.add("show");
+ setTimeout(()=>$("editCommentContent").focus(),120);
+}
+$("editCommentContent").addEventListener("input",()=>{$("editCommentCharCount").textContent=$("editCommentContent").value.length+" / 1000"});
+$("cancelEditComment").addEventListener("click",closeEditCommentModal);
+$("editCommentModal").addEventListener("click",event=>{if(event.target===$("editCommentModal"))closeEditCommentModal()});
+$("saveEditedComment").addEventListener("click",async()=>{
+ const pending=pendingCommentEdit;if(!pending||!currentUser)return;
+ const content=$("editCommentContent").value.trim();
+ if(!content){toast("A comment cannot be empty.");$("editCommentContent").focus();return}
+ if(content.length>1000){toast("Comments must be 1,000 characters or fewer.");return}
+ if(content===pending.original){closeEditCommentModal();return}
+ const button=$("saveEditedComment");button.disabled=true;button.textContent="Saving...";
+ const {error}=await supabaseClient.from("post_comments").update({content}).eq("id",pending.commentId).eq("user_id",currentUser.id);
+ if(error){console.error(error);closeEditCommentModal();toast("Could not edit your comment. Please try again.");return}
+ closeEditCommentModal();await loadPosts();toast("Your comment has been updated.");
+});
+function closeDeleteCommentModal(){$("deleteCommentModal").classList.remove("show");pendingCommentDelete=null;$("confirmDeleteComment").disabled=false;$("confirmDeleteComment").textContent="Delete comment"}
+async function deleteComment(commentId,postId){
+ if(!currentUser){toast("Sign in first.");return}
+ const comment=(commentsByPost[postId]||[]).find(item=>item.id===commentId);
+ if(!comment||comment.user_id!==currentUser.id){toast("You can only delete your own comment.");return}
+ pendingCommentDelete={commentId,postId};$("deleteCommentModal").classList.add("show");
+}
+$("cancelDeleteComment").addEventListener("click",closeDeleteCommentModal);
+$("deleteCommentModal").addEventListener("click",event=>{if(event.target===$("deleteCommentModal"))closeDeleteCommentModal()});
+$("confirmDeleteComment").addEventListener("click",async()=>{
+ const pending=pendingCommentDelete;if(!pending||!currentUser)return;
+ const button=$("confirmDeleteComment");button.disabled=true;button.textContent="Deleting...";
+ const {error}=await supabaseClient.from("post_comments").delete().eq("id",pending.commentId).eq("user_id",currentUser.id);
+ if(error){console.error(error);closeDeleteCommentModal();toast("Could not delete your comment. Please try again.");return}
+ closeDeleteCommentModal();await loadPosts();toast("Your comment has been deleted.");
+});
 
 async function toggleLike(postId){if(!currentUser){toast("Sign in to like a post.");openAuth();return}if(likeBusy.has(postId))return;likeBusy.add(postId);const alreadyLiked=userLikedPosts.has(postId);try{const result=alreadyLiked?await supabaseClient.from("post_likes").delete().eq("post_id",postId).eq("user_id",currentUser.id):await supabaseClient.from("post_likes").insert({post_id:postId,user_id:currentUser.id});if(result.error){console.error(result.error);toast("Could not update your Like. Please try again.");return}if(alreadyLiked){userLikedPosts.delete(postId);postLikeCounts[postId]=Math.max(0,(postLikeCounts[postId]||0)-1)}else{userLikedPosts.add(postId);postLikeCounts[postId]=(postLikeCounts[postId]||0)+1}renderPosts()}catch(error){console.error(error);toast("Something went wrong. Please try again.")}finally{likeBusy.delete(postId)}}
 function renderPosts(){const q=communitySearchQuery;const filtered=posts.filter(p=>{const categoryMatch=activeFilter==="All"||(p.category||"Gaming")===activeFilter;const name=(postProfiles[p.user_id]||"VECTRICK member").toLowerCase();const text=String(p.content||"").toLowerCase();return categoryMatch&&(!q||text.includes(q)||name.includes(q))});$("communityPosts").innerHTML=filtered.length?filtered.map(postHTML).join(""):q?'<div class="empty">No posts match “'+escapeHTML(communitySearchQuery)+'” in '+escapeHTML(activeFilter==="All"?"all topics":activeFilter)+'. Try another keyword or clear your search.</div>':'<div class="empty">No posts in this category yet. Be the first to share something!</div>';$("homePosts").innerHTML=posts.slice(0,2).map(postHTML).join("");$("postCount").textContent=String(posts.length).padStart(2,"0");if($("ownerPostCount"))$("ownerPostCount").textContent=String(posts.length).padStart(2,"0");$("discussionHeading").textContent=(activeFilter==="All"?"Latest discussions":activeFilter+" discussions")+(q?" · Search results":"");const status=$("communitySearchStatus");if(status){status.querySelector("span").textContent=q?"Showing "+filtered.length+" matching post"+(filtered.length===1?"":"s")+" for “"+communitySearchQuery+"”." :"Tip: use the search bar above to find community posts.";$("clearCommunitySearch").style.display=q?"inline-block":"none"}}
@@ -276,7 +342,7 @@ async function deletePost(postId){
 }
 $("cancelDeletePost").addEventListener("click",closeDeleteModal);
 $("deleteConfirmModal").addEventListener("click",event=>{if(event.target===$("deleteConfirmModal"))closeDeleteModal()});
-document.addEventListener("keydown",event=>{if(event.key==="Escape"){if(pendingEditPostId)closeEditPostModal();else if(pendingDeletePostId)closeDeleteModal()}});
+document.addEventListener("keydown",event=>{if(event.key==="Escape"){if(pendingCommentEdit)closeEditCommentModal();else if(pendingCommentDelete)closeDeleteCommentModal();else if(pendingEditPostId)closeEditPostModal();else if(pendingDeletePostId)closeDeleteModal()}});
 $("confirmDeletePost").addEventListener("click",async()=>{
   const postId=pendingDeletePostId;
   if(!postId||!currentUser)return;
