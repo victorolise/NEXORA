@@ -481,7 +481,7 @@ $("changeAccountPassword").addEventListener("click",async()=>{
     const {error}=await supabaseClient.auth.updateUser({password});
     if(error){
       console.error("Password update issue",error);
-      toast("Could not update your password. Please sign in again and retry.");
+      toast("Password update failed: "+(error.message||"Unknown error. Please try again."));
       return;
     }
     $("newAccountPassword").value="";
