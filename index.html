@@ -216,6 +216,8 @@ button,input,textarea{font:inherit}button{cursor:pointer}.app{display:grid;grid-
     <div class="eyebrow">ACCOUNT PROTECTION</div>
     <h2 style="margin:7px 0">Account security</h2>
     <p class="muted" style="font-size:12px">Change the password for the account you are currently signed in to.</p>
+    <label for="currentAccountPassword">Current password</label>
+    <div class="password-field-wrap"><input class="field" id="currentAccountPassword" type="password" autocomplete="current-password" placeholder="Enter your current password"><button class="password-toggle" id="toggleCurrentAccountPassword" type="button" aria-label="Show current password" aria-pressed="false">Show</button></div>
     <label for="newAccountPassword">New password</label>
     <div class="password-field-wrap"><input class="field" id="newAccountPassword" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters"><button class="password-toggle" id="toggleNewAccountPassword" type="button" aria-label="Show new password" aria-pressed="false">Show</button></div>
     <label for="confirmAccountPassword">Confirm new password</label>
@@ -441,6 +443,7 @@ function setupPasswordVisibility(fieldId,buttonId,label){
     button.setAttribute("aria-pressed",String(show));
   });
 }
+setupPasswordVisibility("currentAccountPassword","toggleCurrentAccountPassword","current password");
 setupPasswordVisibility("newAccountPassword","toggleNewAccountPassword","new password");
 setupPasswordVisibility("confirmAccountPassword","toggleConfirmAccountPassword","confirmation password");
 $("authSubmit").addEventListener("click",async()=>{const email=$("authEmail").value.trim(),password=$("authPassword").value,name=$("displayName").value.trim();if(!email||!password)return $("authMessage").textContent="Enter your email and password.";if(password.length<8)return $("authMessage").textContent="Password must be at least 8 characters.";if(isSignup&&name.length<2)return $("authMessage").textContent="Please enter a display name (at least 2 characters).";$("authSubmit").disabled=true;$("authMessage").textContent="Please wait...";let result;if(isSignup){result=await supabaseClient.auth.signUp({email,password,options:{data:{display_name:name},emailRedirectTo:"https://victorolise.github.io/NEXORA/"}});if(!result.error&&result.data.user){const {error:profileError}=await supabaseClient.from("profiles").upsert({id:result.data.user.id,display_name:name});if(profileError)console.warn("Profile save issue",profileError)}}else result=await supabaseClient.auth.signInWithPassword({email,password});$("authSubmit").disabled=false;if(result.error){$("authMessage").textContent=result.error.message;return}if(isSignup&&!result.data.session){$("authMessage").textContent="Account created. Check your email to confirm, then sign in.";return}$("authModal").classList.remove("show");toast(isSignup?"Account created!":"Signed in!");await initAuth()});
@@ -462,8 +465,14 @@ $("changeAccountPassword").addEventListener("click",async()=>{
     return;
   }
   currentUser=signedInUser;
+  const currentPassword=$("currentAccountPassword").value;
   const password=$("newAccountPassword").value;
   const confirmation=$("confirmAccountPassword").value;
+  if(!currentPassword){
+    toast("Please enter your current password.");
+    $("currentAccountPassword").focus();
+    return;
+  }
   if(password.length<8){
     toast("Your new password must be at least 8 characters.");
     $("newAccountPassword").focus();
@@ -478,12 +487,13 @@ $("changeAccountPassword").addEventListener("click",async()=>{
   button.disabled=true;
   button.textContent="Updating...";
   try{
-    const {error}=await supabaseClient.auth.updateUser({password});
+    const {error}=await supabaseClient.auth.updateUser({password,current_password:currentPassword});
     if(error){
       console.error("Password update issue",error);
       toast("Password update failed: "+(error.message||"Unknown error. Please try again."));
       return;
     }
+    $("currentAccountPassword").value="";
     $("newAccountPassword").value="";
     $("confirmAccountPassword").value="";
     toast("Your password has been updated successfully!");
