@@ -201,6 +201,13 @@ button,input,textarea{font:inherit}button{cursor:pointer}.app{display:grid;grid-
     </div>
     <div id="ownerReportsList" style="margin-top:15px"><div class="empty">Open the Owner dashboard to load reports.</div></div>
   </div>
+  <div class="panel" style="margin:18px 0">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div><span class="eyebrow">MEMBER MODERATION</span><h2 style="margin:7px 0 4px">Warning history</h2><p class="muted" style="font-size:12px;margin:0">Private record of warnings issued to VECTRICK members.</p></div>
+      <button class="primary-btn" type="button" onclick="loadOwnerWarnings()">Refresh warning history</button>
+    </div>
+    <div id="ownerWarningsList" style="margin-top:15px"><div class="empty">Open the Owner dashboard to load warning history.</div></div>
+  </div>
   <div class="two-col">
     <div class="panel"><span class="eyebrow">MANAGEMENT</span><h2 style="margin:7px 0 4px">Platform controls</h2><p class="muted" style="font-size:12px">These controls are planned for the secure version.</p>
       <div class="admin-action"><div><strong>Member management</strong><p>Review member profiles, roles and reports.</p></div><button class="locked-btn" disabled>Not connected</button></div>
@@ -302,6 +309,29 @@ async function loadOwnerReports(){
     }).join("");
   }catch(error){console.error("Owner reports could not be loaded",error);container.innerHTML='<div class="empty">Something went wrong while loading reports. Please refresh.</div>'}
 }
+async function loadOwnerWarnings(){
+  const container=$("ownerWarningsList");
+  if(!container)return;
+  if(!currentUser||!isFounderAccount){container.innerHTML='<div class="empty">Only the founder account can view warning history.</div>';return}
+  container.innerHTML='<div class="empty">Loading warning history...</div>';
+  try{
+    const {data:warnings,error}=await supabaseClient.from("member_warnings").select("id,member_id,issued_by,report_id,reason,message,created_at,read_at").order("created_at",{ascending:false});
+    if(error){console.error("Owner warning history could not be loaded",error);container.innerHTML='<div class="empty">Could not load warning history: '+escapeHTML(error.message)+'</div>';return}
+    if(!warnings?.length){container.innerHTML='<div class="empty">No warnings have been issued.</div>';return}
+    const profileIds=[...new Set(warnings.flatMap(w=>[w.member_id,w.issued_by].filter(Boolean)))];
+    const {data:profiles,error:profileError}=await supabaseClient.from("profiles").select("id,display_name,username").in("id",profileIds);
+    if(profileError)console.warn("Warning history profile names could not be loaded",profileError);
+    const profileMap={};(profiles||[]).forEach(p=>profileMap[p.id]=p);
+    container.innerHTML=warnings.map(w=>{
+      const member=profileMap[w.member_id],issuer=profileMap[w.issued_by];
+      const memberName=member?(member.display_name||member.username||"VECTRICK member"):"Unavailable member";
+      const memberHandle=member?.username?" (@"+member.username+")":"";
+      const issuerName=issuer?(issuer.display_name||issuer.username||"Founder"):"Founder account";
+      const readStatus=w.read_at?"Seen by member":"Not yet seen";
+      return '<article class="owner-report-card"><h3>'+escapeHTML(memberName+memberHandle)+' <span class="owner-report-status">'+escapeHTML(readStatus)+'</span></h3><div class="owner-report-meta">Issued by '+escapeHTML(issuerName)+' · '+escapeHTML(timeAgo(w.created_at))+'</div><p><strong>Reason:</strong> '+escapeHTML(w.reason||"Not specified")+'</p>'+(w.message?'<p><strong>Message:</strong> '+escapeHTML(w.message)+'</p>':'')+'</article>';
+    }).join("");
+  }catch(error){console.error("Owner warning history could not be loaded",error);container.innerHTML='<div class="empty">Something went wrong while loading warning history. Please refresh.</div>'}
+}
 async function updateReportStatus(reportId,status){
   if(!currentUser||!isFounderAccount){toast("Only the founder can manage reports.");return}
   if(!["reviewed","dismissed","action_taken"].includes(status))return;
@@ -326,7 +356,7 @@ $("sendMemberWarning").addEventListener("click",async()=>{
   const {error}=await supabaseClient.from("member_warnings").insert({member_id:warningMemberId,issued_by:currentUser.id,report_id:warningReportId,reason,message:message||null});
   if(error){console.error("Warning issue error",error);$("warningModalMessage").textContent="Could not send warning: "+error.message;button.disabled=false;button.textContent="Send warning";return}
   if(warningReportId){const {error:statusError}=await supabaseClient.from("post_reports").update({status:"action_taken"}).eq("id",warningReportId);if(statusError)console.warn("Warning sent, but report status could not be updated",statusError);}
-  closeWarningModal();button.disabled=false;button.textContent="Send warning";toast("Warning sent privately to the member.");await loadOwnerReports();
+  closeWarningModal();button.disabled=false;button.textContent="Send warning";toast("Warning sent privately to the member.");await loadOwnerReports();await loadOwnerWarnings();
 });
 async function loadMemberWarnings(){
   const container=$("memberWarningsList");if(!container)return;
@@ -339,7 +369,7 @@ async function loadMemberWarnings(){
   const unread=warnings.filter(w=>!w.read_at).map(w=>w.id);
   if(unread.length){const {error:readError}=await supabaseClient.from("member_warnings").update({read_at:new Date().toISOString()}).in("id",unread).eq("member_id",currentUser.id);if(readError)console.warn("Could not mark warnings as read",readError)}
 }
-function go(page){const isFounder=!!currentUser&&isFounderAccount;if(page==="owner"&&!isFounder){page="home";toast("The Owner dashboard is only available to the founder account.");}document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));const target=$("page-"+page);if(target)target.classList.add("active");document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));window.scrollTo({top:0,behavior:"smooth"});if(page==="community")renderPosts();if(page==="saved")renderSavedPosts();if(page==="owner")loadOwnerReports();if(page==="profile")loadMemberWarnings()}
+function go(page){const isFounder=!!currentUser&&isFounderAccount;if(page==="owner"&&!isFounder){page="home";toast("The Owner dashboard is only available to the founder account.");}document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));const target=$("page-"+page);if(target)target.classList.add("active");document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));window.scrollTo({top:0,behavior:"smooth"});if(page==="community")renderPosts();if(page==="saved")renderSavedPosts();if(page==="owner"){loadOwnerReports();loadOwnerWarnings()}if(page==="profile")loadMemberWarnings()}
 document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.page)));
 function escapeHTML(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function renderMentions(value){return escapeHTML(value).replace(/(^|\\s)@([A-Za-z0-9_]+)/g,'$1<span class="mention">@$2</span>')}
