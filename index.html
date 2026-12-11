@@ -372,7 +372,7 @@ async function loadOwnerMemberDetails(memberId){
     let likesCount=0,commentsCount=0;
     if(memberPostIds.length){
       const [likesResult,commentsResult]=await Promise.all([
-        supabaseClient.from("post_likes").select("id",{count:"exact",head:true}).in("post_id",memberPostIds),
+        supabaseClient.from("post_likes").select("post_id",{count:"exact",head:true}).in("post_id",memberPostIds),
         supabaseClient.from("post_comments").select("id",{count:"exact",head:true}).in("post_id",memberPostIds)
       ]);
       if(likesResult.error)throw likesResult.error;
