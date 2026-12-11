@@ -432,6 +432,37 @@ $("authButton").addEventListener("click",()=>currentUser?go("profile"):openAuth(
     button.textContent="Sign out";
   }
 });$("closeModal").addEventListener("click",()=>{$("authModal").classList.remove("show");resetAuthPasswordField()});$("authModal").addEventListener("click",e=>{if(e.target===$("authModal")){$("authModal").classList.remove("show");resetAuthPasswordField()}});$("authModeToggle").addEventListener("click",()=>{isSignup=!isSignup;openAuth()});
+$("forgotPasswordButton").addEventListener("click",async()=>{
+  const email=$("authEmail").value.trim();
+  if(!email){
+    $("authMessage").textContent="Enter your account email first.";
+    $("authEmail").focus();
+    return;
+  }
+  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){
+    $("authMessage").textContent="Enter a valid email address.";
+    $("authEmail").focus();
+    return;
+  }
+  const button=$("forgotPasswordButton");
+  button.disabled=true;
+  $("authMessage").textContent="Sending password reset email...";
+  try{
+    const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{
+      redirectTo:"https://victorolise.github.io/NEXORA/"
+    });
+    if(error){
+      $("authMessage").textContent=error.message;
+      return;
+    }
+    $("authMessage").textContent="If an account exists for this email, a password reset link will be sent. Check your inbox and spam folder.";
+  }catch(error){
+    console.error("Password reset request issue",error);
+    $("authMessage").textContent="Could not send the reset email. Please try again.";
+  }finally{
+    button.disabled=false;
+  }
+});
 $("authPassword").addEventListener("focus",()=>{$("authPassword").readOnly=false});$("togglePasswordVisibility").addEventListener("click",()=>{const field=$("authPassword"),button=$("togglePasswordVisibility");const show=field.type==="password";field.type=show?"text":"password";button.textContent=show?"Hide":"Show";button.setAttribute("aria-label",show?"Hide password":"Show password");button.setAttribute("aria-pressed",String(show))});
 function setupPasswordVisibility(fieldId,buttonId,label){
   $(buttonId).addEventListener("click",()=>{
