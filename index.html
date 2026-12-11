@@ -190,9 +190,27 @@ button,input,textarea{font:inherit}button{cursor:pointer}.app{display:grid;grid-
   <div class="eyebrow">VECTRICK CONTROL ROOM</div><h1>Owner <span class="gradient">dashboard.</span></h1><p class="muted">A preview of the tools you will use to manage VECTRICK.</p>
   <div class="admin-warning"><strong>Founder-only area.</strong> Reports are loaded from Supabase. Database permissions must allow only the founder account to read and manage reports.</div>
   <div class="admin-grid">
-    <div class="admin-stat"><span>MEMBERS</span><strong>—</strong><small>Available after secure accounts are connected</small></div>
+    <div class="admin-stat"><span>REGISTERED MEMBERS</span><strong id="ownerMemberCount">—</strong><small>Accounts with a VECTRICK profile</small></div>
+    <div class="admin-stat"><span>ONLINE NOW</span><strong id="ownerOnlineCount">—</strong><small>Active in the last 2½ minutes</small></div>
     <div class="admin-stat"><span>LOCAL DEMO POSTS</span><strong id="ownerPostCount">01</strong><small>Only posts saved in this browser</small></div>
     <div class="admin-stat"><span>PLATFORM REVENUE</span><strong>—</strong><small>No payments or sales are active</small></div>
+  </div>
+  <div class="panel" style="margin:18px 0">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div><span class="eyebrow">PLATFORM STATISTICS</span><h2 style="margin:7px 0 4px">Community activity</h2><p class="muted" style="font-size:12px;margin:0">Account totals and live activity estimates.</p></div>
+      <button class="primary-btn" type="button" onclick="loadOwnerStats()">Refresh statistics</button>
+    </div>
+    <p class="muted" id="ownerStatsUpdated" style="font-size:11px;margin:10px 0 0">Statistics load when the Owner dashboard opens.</p>
+  </div>
+  <div class="panel" style="margin:18px 0">
+    <span class="eyebrow">MEMBER MODERATION</span><h2 style="margin:7px 0 4px">Find a member</h2>
+    <p class="muted" style="font-size:12px">Search by username or display name to review their profile, posts, reports and warnings.</p>
+    <div style="display:flex;gap:9px;flex-wrap:wrap">
+      <input id="ownerMemberSearch" class="field" style="flex:1;min-width:190px;margin:0" maxlength="40" placeholder="Enter username or display name" aria-label="Search members">
+      <button class="primary-btn" id="ownerMemberSearchButton" type="button" onclick="searchOwnerMembers()">Search members</button>
+    </div>
+    <div id="ownerMemberSearchResults" style="margin-top:13px"><div class="empty">Search for a member to see their moderation profile.</div></div>
+    <div id="ownerMemberDetails" style="margin-top:13px"></div>
   </div>
   <div class="panel" style="margin:18px 0">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
@@ -278,6 +296,86 @@ let activityHeartbeat=null;let activityHeartbeatUserId=null;let activityVisibili
 async function sendActivityPing(userId){if(!userId||!currentUser||currentUser.id!==userId||document.visibilityState==="hidden")return;const {error}=await supabaseClient.from("profiles").update({last_seen_at:new Date().toISOString()}).eq("id",userId);if(error)console.warn("Activity update issue",error)}
 function startActivityHeartbeat(userId){if(!userId)return;if(activityHeartbeat&&activityHeartbeatUserId===userId)return;if(activityHeartbeat)clearInterval(activityHeartbeat);activityHeartbeatUserId=userId;sendActivityPing(userId);activityHeartbeat=setInterval(()=>sendActivityPing(userId),60000);if(!activityVisibilityListenerAdded){document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&currentUser)sendActivityPing(currentUser.id)});activityVisibilityListenerAdded=true}}
 function stopActivityHeartbeat(){if(activityHeartbeat)clearInterval(activityHeartbeat);activityHeartbeat=null;activityHeartbeatUserId=null}
+let ownerStatsInterval=null;
+async function loadOwnerStats(){
+  if(!currentUser||!isFounderAccount)return;
+  const totalEl=$("ownerMemberCount"),onlineEl=$("ownerOnlineCount"),updatedEl=$("ownerStatsUpdated");
+  if(!totalEl||!onlineEl)return;
+  totalEl.textContent="…";onlineEl.textContent="…";
+  try{
+    const cutoff=new Date(Date.now()-150000).toISOString();
+    const [totalResult,onlineResult]=await Promise.all([
+      supabaseClient.from("profiles").select("id",{count:"exact",head:true}),
+      supabaseClient.from("profiles").select("id",{count:"exact",head:true}).gte("last_seen_at",cutoff)
+    ]);
+    if(totalResult.error)throw totalResult.error;
+    if(onlineResult.error)throw onlineResult.error;
+    totalEl.textContent=String(totalResult.count??0);
+    onlineEl.textContent=String(onlineResult.count??0);
+    updatedEl.textContent="Last updated: "+new Date().toLocaleTimeString()+" · Online means active within the last 2½ minutes.";
+  }catch(error){
+    console.error("Owner statistics could not be loaded",error);
+    totalEl.textContent="—";onlineEl.textContent="—";
+    updatedEl.textContent="Could not load statistics. Please refresh.";
+  }
+}
+async function searchOwnerMembers(){
+  const input=$("ownerMemberSearch"),results=$("ownerMemberSearchResults"),details=$("ownerMemberDetails");
+  if(!currentUser||!isFounderAccount){toast("Only the founder can search members.");return}
+  const term=input.value.trim();
+  details.innerHTML="";
+  if(term.length<2){results.innerHTML='<div class="empty">Enter at least 2 characters.</div>';return}
+  results.innerHTML='<div class="empty">Searching members...</div>';
+  try{
+    const safeTerm=term.replace(/[\\%_]/g," ");
+    const [byUsername,byName]=await Promise.all([
+      supabaseClient.from("profiles").select("id,display_name,username,country,created_at").ilike("username","%"+safeTerm+"%").limit(12),
+      supabaseClient.from("profiles").select("id,display_name,username,country,created_at").ilike("display_name","%"+safeTerm+"%").limit(12)
+    ]);
+    if(byUsername.error)throw byUsername.error;
+    if(byName.error)throw byName.error;
+    const combined=[...(byUsername.data||[]),...(byName.data||[])];
+    const unique=[...new Map(combined.map(member=>[member.id,member])).values()].slice(0,15);
+    if(!unique.length){results.innerHTML='<div class="empty">No matching members found.</div>';return}
+    results.innerHTML=unique.map(member=>{
+      const name=member.display_name||member.username||"VECTRICK member";
+      const handle=member.username?"@"+member.username:"No username";
+      return '<article class="owner-report-card"><h3>'+escapeHTML(name)+'</h3><div class="owner-report-meta">'+escapeHTML(handle)+' · '+escapeHTML(member.country||"Country not added")+'</div><button class="btn small" type="button" data-owner-member-id="'+escapeHTML(member.id)+'" style="margin-top:10px">View moderation profile</button></article>';
+    }).join("");
+    results.querySelectorAll("[data-owner-member-id]").forEach(button=>button.addEventListener("click",()=>loadOwnerMemberDetails(button.dataset.ownerMemberId)));
+  }catch(error){
+    console.error("Member search failed",error);
+    results.innerHTML='<div class="empty">Could not search members: '+escapeHTML(error.message||"Please try again.")+'</div>';
+  }
+}
+async function loadOwnerMemberDetails(memberId){
+  const details=$("ownerMemberDetails");
+  if(!details||!currentUser||!isFounderAccount)return;
+  details.innerHTML='<div class="empty">Loading member moderation profile...</div>';
+  try{
+    const [profileResult,postsResult,reportsResult,warningsResult]=await Promise.all([
+      supabaseClient.from("profiles").select("id,display_name,username,bio,interests,country,favourite_game,created_at,last_seen_at").eq("id",memberId).maybeSingle(),
+      supabaseClient.from("posts").select("id,content,category,created_at").eq("user_id",memberId).order("created_at",{ascending:false}).limit(5),
+      supabaseClient.from("post_reports").select("id",{count:"exact",head:true}).eq("reported_user_id",memberId),
+      supabaseClient.from("member_warnings").select("id,reason,message,created_at,read_at",{count:"exact"}).eq("member_id",memberId).order("created_at",{ascending:false}).limit(5)
+    ]);
+    if(profileResult.error)throw profileResult.error;
+    if(!profileResult.data){details.innerHTML='<div class="empty">This member profile could not be found.</div>';return}
+    if(postsResult.error)throw postsResult.error;
+    if(reportsResult.error)throw reportsResult.error;
+    if(warningsResult.error)throw warningsResult.error;
+    const p=profileResult.data,posts=postsResult.data||[],warnings=warningsResult.data||[];
+    const online=p.last_seen_at&&Date.now()-new Date(p.last_seen_at).getTime()<150000;
+    const status=online?"Online now":"Not currently online";
+    const postHTML=posts.length?posts.map(post=>'<article class="owner-report-card"><div class="owner-report-meta">'+escapeHTML(post.category||"Community")+' · '+escapeHTML(timeAgo(post.created_at))+'</div><p>'+escapeHTML(post.content||"")+'</p></article>').join(""):'<p class="muted">This member has not posted yet.</p>';
+    const warningHTML=warnings.length?warnings.map(w=>'<article class="owner-report-card"><div class="owner-report-meta">'+escapeHTML(timeAgo(w.created_at))+' · '+(w.read_at?"Seen":"Not seen yet")+'</div><p><strong>'+escapeHTML(w.reason||"Warning")+'</strong></p>'+(w.message?'<p>'+escapeHTML(w.message)+'</p>':'')+'</article>').join(""):'<p class="muted">No warnings recorded.</p>';
+    details.innerHTML='<div class="feature-banner"><span class="tag">MEMBER MODERATION PROFILE</span><h2>'+escapeHTML(p.display_name||p.username||"VECTRICK member")+'</h2><p>'+escapeHTML(p.username?"@"+p.username:"No username")+' · '+escapeHTML(status)+'</p></div><div class="member-profile-stats"><div class="admin-stat"><span>POSTS</span><strong>'+String(postsResult.data?.length||0)+'</strong><small>Most recent 5 shown</small></div><div class="admin-stat"><span>PROFILE REPORTS</span><strong>'+String(reportsResult.count??0)+'</strong><small>Reports against this profile</small></div><div class="admin-stat"><span>WARNINGS</span><strong>'+String(warningsResult.count??0)+'</strong><small>Total warnings</small></div><div class="admin-stat"><span>COUNTRY</span><strong style="font-size:16px">'+escapeHTML(p.country||"—")+'</strong><small>Member profile</small></div></div><h3>Profile details</h3><p><strong>Bio:</strong> '+escapeHTML(p.bio||"Not added")+'</p><p><strong>Interests:</strong> '+escapeHTML(p.interests||"Not added")+'</p><p><strong>Favourite game:</strong> '+escapeHTML(p.favourite_game||"Not added")+'</p><p><strong>Joined:</strong> '+escapeHTML(p.created_at?new Date(p.created_at).toLocaleDateString():"Not available")+'</p><h3>Recent posts</h3>'+postHTML+'<h3>Warning history</h3>'+warningHTML;
+    details.scrollIntoView({behavior:"smooth",block:"start"});
+  }catch(error){
+    console.error("Member moderation profile failed",error);
+    details.innerHTML='<div class="empty">Could not load this member: '+escapeHTML(error.message||"Please try again.")+'</div>';
+  }
+}
 async function loadOwnerReports(){
   const container=$("ownerReportsList");
   if(!container)return;
@@ -369,7 +467,7 @@ async function loadMemberWarnings(){
   const unread=warnings.filter(w=>!w.read_at).map(w=>w.id);
   if(unread.length){const {error:readError}=await supabaseClient.from("member_warnings").update({read_at:new Date().toISOString()}).in("id",unread).eq("member_id",currentUser.id);if(readError)console.warn("Could not mark warnings as read",readError)}
 }
-function go(page){const isFounder=!!currentUser&&isFounderAccount;if(page==="owner"&&!isFounder){page="home";toast("The Owner dashboard is only available to the founder account.");}document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));const target=$("page-"+page);if(target)target.classList.add("active");document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));window.scrollTo({top:0,behavior:"smooth"});if(page==="community")renderPosts();if(page==="saved")renderSavedPosts();if(page==="owner"){loadOwnerReports();loadOwnerWarnings()}if(page==="profile")loadMemberWarnings()}
+function go(page){const isFounder=!!currentUser&&isFounderAccount;if(page==="owner"&&!isFounder){page="home";toast("The Owner dashboard is only available to the founder account.");}document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));const target=$("page-"+page);if(target)target.classList.add("active");document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));window.scrollTo({top:0,behavior:"smooth"});if(page==="community")renderPosts();if(page==="saved")renderSavedPosts();if(page==="owner"){loadOwnerStats();loadOwnerReports();loadOwnerWarnings();if(ownerStatsInterval)clearInterval(ownerStatsInterval);ownerStatsInterval=setInterval(()=>{if(document.getElementById("page-owner")?.classList.contains("active"))loadOwnerStats()},30000)}else if(ownerStatsInterval){clearInterval(ownerStatsInterval);ownerStatsInterval=null}if(page==="profile")loadMemberWarnings()}
 document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.page)));
 function escapeHTML(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function renderMentions(value){return escapeHTML(value).replace(/(^|\\s)@([A-Za-z0-9_]+)/g,'$1<span class="mention">@$2</span>')}
@@ -683,6 +781,7 @@ $("changeAccountPassword").addEventListener("click",async()=>{
   }
 });
 function runSearch(){const raw=$("searchInput").value.trim();const q=raw.toLowerCase();if(!q){communitySearchQuery="";renderPosts();return}const postMatches=posts.filter(p=>String(p.content||"").toLowerCase().includes(q)||(postProfiles[p.user_id]||"VECTRICK member").toLowerCase().includes(q));if(postMatches.length){communitySearchQuery=q;go("community");renderPosts();$("communityPosts").scrollIntoView({behavior:"smooth",block:"start"});return}const tiles=[...document.querySelectorAll(".page .tile")];const match=tiles.find(t=>t.innerText.toLowerCase().includes(q));if(match){communitySearchQuery="";const page=match.closest(".page");go(page.id.replace("page-",""));match.scrollIntoView({behavior:"smooth",block:"center"});match.style.outline="2px solid #8b5cf6";setTimeout(()=>match.style.outline="",1800);toast("Found a matching VECTRICK topic.");return}communitySearchQuery=q;go("community");renderPosts();$("communityPosts").scrollIntoView({behavior:"smooth",block:"start"})}
+$("ownerMemberSearch").addEventListener("keydown",e=>{if(e.key==="Enter")searchOwnerMembers()});
 $("searchInput").addEventListener("keydown",e=>{if(e.key==="Enter")runSearch()});$("clearCommunitySearch").addEventListener("click",()=>{$("searchInput").value="";communitySearchQuery="";renderPosts()});updateUser();initAuth();setInterval(()=>{if(currentUser)loadNotifications()},30000);
 </script>
 </body>
