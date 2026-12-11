@@ -329,8 +329,8 @@ async function searchOwnerMembers(){
   try{
     const safeTerm=term.replace(/[\\%_]/g," ");
     const [byUsername,byName]=await Promise.all([
-      supabaseClient.from("profiles").select("id,display_name,username,country,created_at").ilike("username","%"+safeTerm+"%").limit(12),
-      supabaseClient.from("profiles").select("id,display_name,username,country,created_at").ilike("display_name","%"+safeTerm+"%").limit(12)
+      supabaseClient.from("profiles").select("id,display_name,username,country,created_at,last_seen_at").ilike("username","%"+safeTerm+"%").limit(12),
+      supabaseClient.from("profiles").select("id,display_name,username,country,created_at,last_seen_at").ilike("display_name","%"+safeTerm+"%").limit(12)
     ]);
     if(byUsername.error)throw byUsername.error;
     if(byName.error)throw byName.error;
@@ -340,7 +340,9 @@ async function searchOwnerMembers(){
     results.innerHTML=unique.map(member=>{
       const name=member.display_name||member.username||"VECTRICK member";
       const handle=member.username?"@"+member.username:"No username";
-      return '<article class="owner-report-card"><h3>'+escapeHTML(name)+'</h3><div class="owner-report-meta">'+escapeHTML(handle)+' · '+escapeHTML(member.country||"Country not added")+'</div><button class="btn small" type="button" data-owner-member-id="'+escapeHTML(member.id)+'" style="margin-top:10px">View moderation profile</button></article>';
+      const online=member.last_seen_at&&Date.now()-new Date(member.last_seen_at).getTime()<150000;
+      const presence=online?'<span style="color:#34d399">● Online now</span>':'<span class="muted">○ Offline</span>';
+      return '<article class="owner-report-card"><h3>'+escapeHTML(name)+'</h3><div class="owner-report-meta">'+escapeHTML(handle)+' · '+escapeHTML(member.country||"Country not added")+'</div><p style="font-size:12px;margin:8px 0">'+presence+'</p><button class="btn small" type="button" data-owner-member-id="'+escapeHTML(member.id)+'" style="margin-top:4px">View moderation profile</button></article>';
     }).join("");
     results.querySelectorAll("[data-owner-member-id]").forEach(button=>button.addEventListener("click",()=>loadOwnerMemberDetails(button.dataset.ownerMemberId)));
   }catch(error){
@@ -355,21 +357,33 @@ async function loadOwnerMemberDetails(memberId){
   try{
     const [profileResult,postsResult,reportsResult,warningsResult]=await Promise.all([
       supabaseClient.from("profiles").select("id,display_name,username,bio,interests,country,favourite_game,created_at,last_seen_at").eq("id",memberId).maybeSingle(),
-      supabaseClient.from("posts").select("id,content,category,created_at").eq("user_id",memberId).order("created_at",{ascending:false}).limit(5),
+      supabaseClient.from("posts").select("id,content,category,created_at",{count:"exact"}).eq("user_id",memberId).order("created_at",{ascending:false}).limit(5),
       supabaseClient.from("post_reports").select("id",{count:"exact",head:true}).eq("reported_user_id",memberId),
       supabaseClient.from("member_warnings").select("id,reason,message,created_at,read_at",{count:"exact"}).eq("member_id",memberId).order("created_at",{ascending:false}).limit(5)
     ]);
+    
     if(profileResult.error)throw profileResult.error;
     if(!profileResult.data){details.innerHTML='<div class="empty">This member profile could not be found.</div>';return}
     if(postsResult.error)throw postsResult.error;
     if(reportsResult.error)throw reportsResult.error;
     if(warningsResult.error)throw warningsResult.error;
     const p=profileResult.data,posts=postsResult.data||[],warnings=warningsResult.data||[];
+    const memberPostIds=posts.map(post=>post.id);
+    let likesCount=0,commentsCount=0;
+    if(memberPostIds.length){
+      const [likesResult,commentsResult]=await Promise.all([
+        supabaseClient.from("post_likes").select("id",{count:"exact",head:true}).in("post_id",memberPostIds),
+        supabaseClient.from("post_comments").select("id",{count:"exact",head:true}).in("post_id",memberPostIds)
+      ]);
+      if(likesResult.error)throw likesResult.error;
+      if(commentsResult.error)throw commentsResult.error;
+      likesCount=likesResult.count??0;commentsCount=commentsResult.count??0;
+    }
     const online=p.last_seen_at&&Date.now()-new Date(p.last_seen_at).getTime()<150000;
     const status=online?"Online now":"Not currently online";
     const postHTML=posts.length?posts.map(post=>'<article class="owner-report-card"><div class="owner-report-meta">'+escapeHTML(post.category||"Community")+' · '+escapeHTML(timeAgo(post.created_at))+'</div><p>'+escapeHTML(post.content||"")+'</p></article>').join(""):'<p class="muted">This member has not posted yet.</p>';
     const warningHTML=warnings.length?warnings.map(w=>'<article class="owner-report-card"><div class="owner-report-meta">'+escapeHTML(timeAgo(w.created_at))+' · '+(w.read_at?"Seen":"Not seen yet")+'</div><p><strong>'+escapeHTML(w.reason||"Warning")+'</strong></p>'+(w.message?'<p>'+escapeHTML(w.message)+'</p>':'')+'</article>').join(""):'<p class="muted">No warnings recorded.</p>';
-    details.innerHTML='<div class="feature-banner"><span class="tag">MEMBER MODERATION PROFILE</span><h2>'+escapeHTML(p.display_name||p.username||"VECTRICK member")+'</h2><p>'+escapeHTML(p.username?"@"+p.username:"No username")+' · '+escapeHTML(status)+'</p></div><div class="member-profile-stats"><div class="admin-stat"><span>POSTS</span><strong>'+String(postsResult.data?.length||0)+'</strong><small>Most recent 5 shown</small></div><div class="admin-stat"><span>PROFILE REPORTS</span><strong>'+String(reportsResult.count??0)+'</strong><small>Reports against this profile</small></div><div class="admin-stat"><span>WARNINGS</span><strong>'+String(warningsResult.count??0)+'</strong><small>Total warnings</small></div><div class="admin-stat"><span>COUNTRY</span><strong style="font-size:16px">'+escapeHTML(p.country||"—")+'</strong><small>Member profile</small></div></div><h3>Profile details</h3><p><strong>Bio:</strong> '+escapeHTML(p.bio||"Not added")+'</p><p><strong>Interests:</strong> '+escapeHTML(p.interests||"Not added")+'</p><p><strong>Favourite game:</strong> '+escapeHTML(p.favourite_game||"Not added")+'</p><p><strong>Joined:</strong> '+escapeHTML(p.created_at?new Date(p.created_at).toLocaleDateString():"Not available")+'</p><h3>Recent posts</h3>'+postHTML+'<h3>Warning history</h3>'+warningHTML;
+    details.innerHTML='<div class="feature-banner"><span class="tag">MEMBER MODERATION PROFILE</span><h2>'+escapeHTML(p.display_name||p.username||"VECTRICK member")+'</h2><p>'+escapeHTML(p.username?"@"+p.username:"No username")+' · '+escapeHTML(status)+'</p></div><div class="member-profile-stats"><div class="admin-stat"><span>POSTS</span><strong>'+String(postsResult.count??0)+'</strong><small>Total posts</small></div><div class="admin-stat"><span>LIKES RECEIVED</span><strong>'+String(likesCount)+'</strong><small>Across their 5 most recent posts</small></div><div class="admin-stat"><span>COMMENTS RECEIVED</span><strong>'+String(commentsCount)+'</strong><small>Across their 5 most recent posts</small></div><div class="admin-stat"><span>PROFILE REPORTS</span><strong>'+String(reportsResult.count??0)+'</strong><small>Reports against this profile</small></div><div class="admin-stat"><span>WARNINGS</span><strong>'+String(warningsResult.count??0)+'</strong><small>Total warnings</small></div><div class="admin-stat"><span>COUNTRY</span><strong style="font-size:16px">'+escapeHTML(p.country||"—")+'</strong><small>Member profile</small></div></div><h3>Profile details</h3><p><strong>Bio:</strong> '+escapeHTML(p.bio||"Not added")+'</p><p><strong>Interests:</strong> '+escapeHTML(p.interests||"Not added")+'</p><p><strong>Favourite game:</strong> '+escapeHTML(p.favourite_game||"Not added")+'</p><p><strong>Joined:</strong> '+escapeHTML(p.created_at?new Date(p.created_at).toLocaleDateString():"Not available")+'</p><h3>Recent posts</h3>'+postHTML+'<h3>Warning history</h3>'+warningHTML;
     details.scrollIntoView({behavior:"smooth",block:"start"});
   }catch(error){
     console.error("Member moderation profile failed",error);
