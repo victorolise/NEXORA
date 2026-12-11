@@ -439,11 +439,6 @@ $("forgotPasswordButton").addEventListener("click",async()=>{
     $("authEmail").focus();
     return;
   }
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
-    $("authMessage").textContent="Enter a valid email address.";
-    $("authEmail").focus();
-    return;
-  }
   const button=$("forgotPasswordButton");
   button.disabled=true;
   $("authMessage").textContent="Sending password reset email...";
