@@ -891,7 +891,7 @@ function runLearningPreview(){
   if(language==="HTML"){
     page='<!doctype html><html><head><meta charset="utf-8">'+policy+'<meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:Arial,sans-serif;padding:16px;color:#222}</style></head><body>'+code+'</body></html>';
   }else{
-    const safeCss=code.replace(/<\\/style/gi,"<\\\\/style");
+    const safeCss=code.replace(/<\/style/gi,"<\\/style");
     page='<!doctype html><html><head><meta charset="utf-8">'+policy+'<meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:Arial,sans-serif;padding:18px;background:#f4f4f8;color:#222}.practice-card{padding:18px;border-radius:12px;background:white;max-width:420px;border:1px solid #ddd}</style><style>'+safeCss+'</style></head><body><div class="practice-card"><h1>My CSS practice</h1><p>Change the colours, text and spacing of this sample using your CSS.</p><button>Sample button</button></div></body></html>';
   }
   frame.srcdoc=page;
