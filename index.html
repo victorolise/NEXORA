@@ -55,6 +55,19 @@ button,input,textarea{font:inherit}button{cursor:pointer}.app{display:grid;grid-
 .lesson-quiz{border-color:rgba(145,100,255,.4)}
 .lesson-choices{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
 .lesson-choices .btn{min-width:82px}
+.learning-lab{margin:28px 0;padding:22px;border:1px solid #6550a6;border-radius:18px;background:linear-gradient(145deg,#19152f,#101a2c)}
+.learning-lab h2{margin:7px 0}.learning-form{display:grid;gap:10px;margin-top:15px}
+.learning-form label{display:block;color:var(--muted);font-size:12px;margin-bottom:5px}
+.learning-form input,.learning-form textarea,.learning-form select{width:100%;background:#090916;border:1px solid var(--line);border-radius:9px;padding:11px;color:white;outline:none}
+.learning-form textarea{min-height:105px;resize:vertical}
+.learning-form .learning-code-input{min-height:130px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.learning-options{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.learning-entry{border:1px solid var(--line);border-radius:13px;padding:15px;margin:10px 0;background:#ffffff06}
+.learning-entry h3{font-size:14px;margin:0 0 6px}.learning-entry p{font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;color:#d8d4e9}
+.learning-entry pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#080812;border:1px solid var(--line);border-radius:9px;padding:12px;font-size:11px;overflow:auto}
+.learning-entry-meta{font-size:10px;color:var(--muted);margin-bottom:9px}
+.learning-entry-badge{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:3px 8px;font-size:10px;color:#c9b8ff;margin-right:5px}
+@media(max-width:620px){.learning-options{grid-template-columns:1fr}}
 </style>
 <div class="delete-modal-backdrop" id="editPostModal" role="dialog" aria-modal="true" aria-labelledby="editPostTitle" aria-describedby="editPostDescription">
   <div class="delete-modal">
@@ -280,6 +293,44 @@ h1 {
     </div>
     <p id="css-quiz-feedback" class="muted" aria-live="polite">Choose an answer to see your result.</p>
   </div>
+  <section class="learning-lab" id="vectrick-learning-lab">
+    <span class="tag">VECTRICK LEARNING LAB</span>
+    <h2>Learn it. Try it. Share it.</h2>
+    <p class="muted">Write what you learned, save your practice code, and share your progress with other learners when you feel ready. Your work is private unless you choose to publish it.</p>
+    <div class="learning-form">
+      <div>
+        <label for="learningTitle">What are you practising?</label>
+        <input id="learningTitle" maxlength="100" placeholder="Example: My first HTML heading">
+      </div>
+      <div>
+        <label for="learningReflection">What did you learn?</label>
+        <textarea id="learningReflection" maxlength="3000" placeholder="Explain what you learned in your own words..."></textarea>
+      </div>
+      <div>
+        <label for="learningCode">Your practice code (optional)</label>
+        <textarea class="learning-code-input" id="learningCode" maxlength="8000" placeholder="Type your HTML, CSS or JavaScript here..."></textarea>
+      </div>
+      <div class="learning-options">
+        <div>
+          <label for="learningLanguage">Code type</label>
+          <select id="learningLanguage">
+            <option value="HTML">HTML</option><option value="CSS">CSS</option><option value="JavaScript">JavaScript</option><option value="Other">Other / no code</option>
+          </select>
+        </div>
+        <div>
+          <label for="learningVisibility">Who can see this?</label>
+          <select id="learningVisibility">
+            <option value="private" selected>Only me (private)</option>
+            <option value="public">Share with VECTRICK members</option>
+          </select>
+        </div>
+      </div>
+      <div><button class="btn" type="button" id="saveLearningEntry">Save my practice</button></div>
+      <p id="learningLabMessage" class="muted" aria-live="polite">Sign in to save your learning notes and practice.</p>
+    </div>
+    <div class="section-head"><h2>My learning & shared work</h2></div>
+    <div id="learningEntries"><div class="empty">Your saved practice will appear here.</div></div>
+  </section>
   <h2>What's coming next?</h2>
   <div class="grid">
     <div class="tile"><div class="tile-icon">🎨</div><h3>CSS design</h3><p>Learn colours, spacing, layouts and responsive design.</p><span class="tag">LESSONS ADDED ABOVE</span></div>
@@ -613,7 +664,7 @@ async function loadMemberWarnings(){
   const unread=warnings.filter(w=>!w.read_at).map(w=>w.id);
   if(unread.length){const {error:readError}=await supabaseClient.from("member_warnings").update({read_at:new Date().toISOString()}).in("id",unread).eq("member_id",currentUser.id);if(readError)console.warn("Could not mark warnings as read",readError)}
 }
-function go(page){const isFounder=!!currentUser&&isFounderAccount;if(page==="owner"&&!isFounder){page="home";toast("The Owner dashboard is only available to the founder account.");}document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));const target=$("page-"+page);if(target)target.classList.add("active");document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));window.scrollTo({top:0,behavior:"smooth"});if(page==="community")renderPosts();if(page==="saved")renderSavedPosts();if(page==="owner"){loadOwnerStats();loadOwnerReports();loadOwnerWarnings();if(ownerStatsInterval)clearInterval(ownerStatsInterval);ownerStatsInterval=setInterval(()=>{if(document.getElementById("page-owner")?.classList.contains("active"))loadOwnerStats()},30000)}else if(ownerStatsInterval){clearInterval(ownerStatsInterval);ownerStatsInterval=null}if(page==="profile")loadMemberWarnings()}
+function go(page){const isFounder=!!currentUser&&isFounderAccount;if(page==="owner"&&!isFounder){page="home";toast("The Owner dashboard is only available to the founder account.");}document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));const target=$("page-"+page);if(target)target.classList.add("active");document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));window.scrollTo({top:0,behavior:"smooth"});if(page==="tech")loadLearningEntries();if(page==="community")renderPosts();if(page==="saved")renderSavedPosts();if(page==="owner"){loadOwnerStats();loadOwnerReports();loadOwnerWarnings();if(ownerStatsInterval)clearInterval(ownerStatsInterval);ownerStatsInterval=setInterval(()=>{if(document.getElementById("page-owner")?.classList.contains("active"))loadOwnerStats()},30000)}else if(ownerStatsInterval){clearInterval(ownerStatsInterval);ownerStatsInterval=null}if(page==="profile")loadMemberWarnings()}
 document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.page)));
 document.addEventListener("click",event=>{
   const discoverButton=event.target.closest("[data-discover-page]");
@@ -781,6 +832,53 @@ $("confirmDeletePost").addEventListener("click",async()=>{
   toast("Your post has been deleted.");
 });
 
+let learningEntries=[];
+async function loadLearningEntries(){
+  const container=$("learningEntries"),message=$("learningLabMessage");
+  if(!container)return;
+  if(!currentUser){
+    container.innerHTML='<div class="empty">Sign in to see your private notes and shared learning work.</div>';
+    if(message)message.textContent="Sign in to save your learning notes and practice.";
+    return;
+  }
+  if(message)message.textContent="Private by default. You choose when to share.";
+  container.innerHTML='<div class="empty">Loading your learning work...</div>';
+  const {data,error}=await supabaseClient.from("learning_entries").select("id,user_id,title,reflection,code_text,language,visibility,created_at").order("created_at",{ascending:false}).limit(50);
+  if(error){
+    console.error("Learning Lab load issue",error);
+    container.innerHTML='<div class="empty">The Learning Lab database is not ready yet. Complete the setup SQL, then refresh this page.</div>';
+    return;
+  }
+  learningEntries=data||[];
+  if(!learningEntries.length){
+    container.innerHTML='<div class="empty">No practice saved yet. Your first entry can go here!</div>';
+    return;
+  }
+  container.innerHTML=learningEntries.map(entry=>{
+    const own=entry.user_id===currentUser.id;
+    const visibility=entry.visibility==="public"?"Shared with members":"Private · only you";
+    const date=entry.created_at?new Date(entry.created_at).toLocaleString():"Recently";
+    return '<article class="learning-entry"><h3>'+escapeHTML(entry.title)+'</h3><div class="learning-entry-meta"><span class="learning-entry-badge">'+escapeHTML(entry.language||"Other")+'</span><span class="learning-entry-badge">'+escapeHTML(visibility)+'</span> '+escapeHTML(date)+(own?" · Your work":" · Community practice")+'</div><p>'+escapeHTML(entry.reflection||"")+'</p>'+(entry.code_text?'<pre><code>'+escapeHTML(entry.code_text)+'</code></pre>':"")+'</article>';
+  }).join("");
+}
+$("saveLearningEntry").addEventListener("click",async()=>{
+  if(!currentUser){toast("Please sign in to save your practice.");openAuth();return}
+  const title=$("learningTitle").value.trim();
+  const reflection=$("learningReflection").value.trim();
+  const codeText=$("learningCode").value;
+  const language=$("learningLanguage").value;
+  const visibility=$("learningVisibility").value;
+  if(!title){toast("Add a short title for your practice.");$("learningTitle").focus();return}
+  if(!reflection&&!codeText.trim()){toast("Write what you learned or add some practice code.");$("learningReflection").focus();return}
+  const button=$("saveLearningEntry");
+  button.disabled=true;button.textContent="Saving...";
+  const {error}=await supabaseClient.from("learning_entries").insert({user_id:currentUser.id,title,reflection,code_text:codeText,language,visibility});
+  button.disabled=false;button.textContent="Save my practice";
+  if(error){console.error("Learning Lab save issue",error);toast("Could not save your practice. Check that the Learning Lab SQL has been run.");return}
+  $("learningTitle").value="";$("learningReflection").value="";$("learningCode").value="";
+  toast(visibility==="private"?"Your practice was saved privately.":"Your practice was shared with VECTRICK members.");
+  await loadLearningEntries();
+});
 function updateUser(){const name=displayName||"Guest creator";if(currentUser){const inputUsername=$("profileUsername").value.trim().replace(/^@/,"");if(inputUsername)profileUsername=inputUsername}const isFounder=!!currentUser&&isFounderAccount;$("profileName").textContent=name;$("profileUsernameDisplay").textContent=currentUser?(profileUsername?"@"+profileUsername:"Choose a username"):"Sign in to view username";$("profileRole").textContent=isFounder?"Founder & Creator":"Community Member";$("profileRoleBadge").textContent=isFounder?"VECTRICK FOUNDER":"VECTRICK MEMBER";if($("myFollowerCount"))$("myFollowerCount").textContent=String(followerCounts[currentUser?.id]||0);if($("myFollowingCount"))$("myFollowingCount").textContent=String(followingCount);$("communityCreatorName").textContent=name;$("communityCreatorBio").textContent=profileBio||"Your creator bio will appear here.";$("profileBio").value=profileBio;$("profileInterests").value=profileInterests;$("profileCountry").value=profileCountry;$("profileFavouriteGame").value=profileFavouriteGame;$("profileCountryDisplay").textContent=profileCountry||"Not added";$("profileGameDisplay").textContent=profileFavouriteGame||"Not added";$("profileInterestsDisplay").textContent=profileInterests||"Not added";$("authButton").textContent=currentUser?"My profile":"Sign in";$("signOutButton").style.display=currentUser?"inline-block":"none";const ownerNav=document.querySelector('.nav button[data-page="owner"]');if(ownerNav)ownerNav.style.display=isFounder?"flex":"none"}
 function resetAuthPasswordField(){const field=$("authPassword"),button=$("togglePasswordVisibility");field.value="";field.type="password";field.readOnly=true;field.setAttribute("autocomplete","new-password");button.textContent="Show";button.setAttribute("aria-label","Show password");button.setAttribute("aria-pressed","false")}
 function openAuth(){resetAuthPasswordField();$("authMessage").textContent="";$("authModal").classList.add("show");$("displayName").style.display=isSignup?"block":"none";$("authTitle").textContent=isSignup?"Create your account":"Welcome back";$("authDescription").textContent=isSignup?"Create an account to join the VECTRICK community.":"Sign in to your VECTRICK account.";$("authSubmit").textContent=isSignup?"Create account":"Sign in";$("authModeToggle").textContent=isSignup?"Already have an account? Sign in":"Need an account? Sign up";$("forgotPasswordButton").style.display=isSignup?"none":"inline-block"}
