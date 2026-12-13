@@ -226,9 +226,63 @@ button,input,textarea{font:inherit}button{cursor:pointer}.app{display:grid;grid-
     </div>
     <p id="html-quiz-feedback" class="muted" aria-live="polite">Choose an answer to see your result.</p>
   </div>
+  <div class="lesson-card" id="css-lesson-1">
+    <span class="tag">CSS LESSON 1 · THE BASICS</span>
+    <h2>What is CSS?</h2>
+    <p>CSS stands for <strong>Cascading Style Sheets</strong>. HTML gives a page its structure; CSS controls how that page looks, including colours, spacing, borders and layout.</p>
+    <p>A CSS rule has a selector, followed by properties inside curly braces:</p>
+    <pre class="lesson-code"><code>p {
+  color: purple;
+  font-size: 18px;
+}</code></pre>
+    <p><code>p</code> selects paragraphs. <code>color</code> changes the text colour, while <code>font-size</code> changes its size. Each declaration ends with a semicolon.</p>
+  </div>
+  <div class="lesson-card">
+    <span class="tag">CSS LESSON 2 · CONNECT CSS TO HTML</span>
+    <h2>Three ways to add CSS</h2>
+    <p>The usual beginner-friendly method is an external stylesheet. Create a file named <code>style.css</code>, then connect it inside the HTML page's <code>&lt;head&gt;</code>:</p>
+    <pre class="lesson-code"><code>&lt;link rel="stylesheet" href="style.css"&gt;</code></pre>
+    <p>Then put your styles in <code>style.css</code>:</p>
+    <pre class="lesson-code"><code>body {
+  background-color: #101020;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+
+h1 {
+  color: #a78bfa;
+}</code></pre>
+    <p>This gives the page a dark background, light text and a purple main heading. Keeping CSS in its own file helps keep a project organised.</p>
+  </div>
+  <div class="lesson-card">
+    <span class="tag">CSS LESSON 3 · SPACING</span>
+    <h2>Margin and padding</h2>
+    <p>These two properties help make a page easier to read:</p>
+    <ul>
+      <li><strong>Padding</strong> is space inside an element, between its content and its border.</li>
+      <li><strong>Margin</strong> is space outside an element, separating it from other elements.</li>
+    </ul>
+    <pre class="lesson-code"><code>.card {
+  padding: 20px;
+  margin: 12px;
+  border: 1px solid #8b5cf6;
+}</code></pre>
+    <p>Try changing the numbers in your own practice file and notice how the space around the card changes.</p>
+  </div>
+  <div class="lesson-card lesson-quiz">
+    <span class="tag">CSS QUICK CHECK</span>
+    <h2>Test what you learned</h2>
+    <p>Which CSS property changes the text colour?</p>
+    <div class="lesson-choices">
+      <button class="btn small secondary" type="button" onclick="checkCssBasicsAnswer('margin')">margin</button>
+      <button class="btn small secondary" type="button" onclick="checkCssBasicsAnswer('color')">color</button>
+      <button class="btn small secondary" type="button" onclick="checkCssBasicsAnswer('padding')">padding</button>
+    </div>
+    <p id="css-quiz-feedback" class="muted" aria-live="polite">Choose an answer to see your result.</p>
+  </div>
   <h2>What's coming next?</h2>
   <div class="grid">
-    <div class="tile"><div class="tile-icon">🎨</div><h3>CSS design</h3><p>Learn colours, spacing, layouts and responsive design.</p><span class="tag">UP NEXT</span></div>
+    <div class="tile"><div class="tile-icon">🎨</div><h3>CSS design</h3><p>Learn colours, spacing, layouts and responsive design.</p><span class="tag">LESSONS ADDED ABOVE</span></div>
     <div class="tile"><div class="tile-icon">⚙️</div><h3>JavaScript</h3><p>Make buttons, menus and interactive features work.</p><span class="tag">UP NEXT</span></div>
     <div class="tile"><div class="tile-icon">🗄️</div><h3>Databases</h3><p>Understand how apps store accounts and information.</p><span class="tag">COMING LATER</span></div>
     <div class="tile"><div class="tile-icon">🔐</div><h3>Web security</h3><p>Learn privacy, safe authentication and responsible data handling.</p><span class="tag">COMING LATER</span></div>
@@ -360,6 +414,17 @@ function checkHtmlBasicsAnswer(answer){
     feedback.style.color="#69d99b";
   }else{
     feedback.textContent="Not quite. Hint: the number 1 marks the main heading level. Try again!";
+    feedback.style.color="";
+  }
+}
+function checkCssBasicsAnswer(answer){
+  const feedback=$("css-quiz-feedback");
+  if(!feedback)return;
+  if(answer==="color"){
+    feedback.textContent="Correct! The color property changes text colour.";
+    feedback.style.color="#69d99b";
+  }else{
+    feedback.textContent="Not quite. Hint: think of the CSS property named after the thing you want to change. Try again!";
     feedback.style.color="";
   }
 }
