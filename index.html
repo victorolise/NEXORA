@@ -151,12 +151,12 @@ button,input,textarea{font:inherit}button{cursor:pointer}.app{display:grid;grid-
   <h1>Find your next <span class="gradient">obsession.</span></h1>
   <p class="muted">Explore gaming, creator ideas and technology. Choose a topic to jump into the right part of VECTRICK.</p>
   <div class="grid" style="margin-top:22px">
-    <div class="tile"><div class="tile-icon">🕹️</div><span class="tag">GAMING</span><h3>Gaming guides</h3><p>Share tips, ask questions and discover strategies with other community members.</p><button class="btn small" type="button" onclick="go('community')">Explore community →</button></div>
-    <div class="tile"><div class="tile-icon">🌌</div><span class="tag">CREATION</span><h3>World building</h3><p>Share map ideas, mini-games and interactive experiences with creators.</p><button class="btn small" type="button" onclick="go('community')">Meet creators →</button></div>
-    <div class="tile"><div class="tile-icon">⚡</div><span class="tag">TECH</span><h3>What's next in tech</h3><p>Start learning web development and explore digital creativity.</p><button class="btn small" type="button" onclick="go('tech')">Open Tech Hub →</button></div>
-    <div class="tile"><div class="tile-icon">🎨</div><span class="tag">DESIGN</span><h3>Design lab</h3><p>Explore the foundations of building and styling modern websites.</p><button class="btn small" type="button" onclick="go('tech')">Learn the basics →</button></div>
-    <div class="tile"><div class="tile-icon">🚀</div><span class="tag">PROJECTS</span><h3>Build something</h3><p>Take your first steps with practical lessons and small project ideas.</p><button class="btn small" type="button" onclick="go('tech')">Start building →</button></div>
-    <div class="tile"><div class="tile-icon">🌍</div><span class="tag">COMMUNITY</span><h3>Creator spotlight</h3><p>Discover what people are discussing and share your own creative work.</p><button class="btn small" type="button" onclick="go('community')">View community →</button></div>
+    <div class="tile"><div class="tile-icon">🕹️</div><span class="tag">GAMING</span><h3>Gaming guides</h3><p>Share tips, ask questions and discover strategies with other community members.</p><button class="btn small" type="button" data-discover-page="community">Explore community →</button></div>
+    <div class="tile"><div class="tile-icon">🌌</div><span class="tag">CREATION</span><h3>World building</h3><p>Share map ideas, mini-games and interactive experiences with creators.</p><button class="btn small" type="button" data-discover-page="community">Meet creators →</button></div>
+    <div class="tile"><div class="tile-icon">⚡</div><span class="tag">TECH</span><h3>What's next in tech</h3><p>Start learning web development and explore digital creativity.</p><button class="btn small" type="button" data-discover-page="tech">Open Tech Hub →</button></div>
+    <div class="tile"><div class="tile-icon">🎨</div><span class="tag">DESIGN</span><h3>Design lab</h3><p>Explore the foundations of building and styling modern websites.</p><button class="btn small" type="button" data-discover-page="tech">Learn the basics →</button></div>
+    <div class="tile"><div class="tile-icon">🚀</div><span class="tag">PROJECTS</span><h3>Build something</h3><p>Take your first steps with practical lessons and small project ideas.</p><button class="btn small" type="button" data-discover-page="tech">Start building →</button></div>
+    <div class="tile"><div class="tile-icon">🌍</div><span class="tag">COMMUNITY</span><h3>Creator spotlight</h3><p>Discover what people are discussing and share your own creative work.</p><button class="btn small" type="button" data-discover-page="community">View community →</button></div>
   </div>
   <div class="notice">More Discover content, including featured guides and creator spotlights, can be added as the VECTRICK community grows.</div>
 </section>
@@ -550,6 +550,14 @@ async function loadMemberWarnings(){
 }
 function go(page){const isFounder=!!currentUser&&isFounderAccount;if(page==="owner"&&!isFounder){page="home";toast("The Owner dashboard is only available to the founder account.");}document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));const target=$("page-"+page);if(target)target.classList.add("active");document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));window.scrollTo({top:0,behavior:"smooth"});if(page==="community")renderPosts();if(page==="saved")renderSavedPosts();if(page==="owner"){loadOwnerStats();loadOwnerReports();loadOwnerWarnings();if(ownerStatsInterval)clearInterval(ownerStatsInterval);ownerStatsInterval=setInterval(()=>{if(document.getElementById("page-owner")?.classList.contains("active"))loadOwnerStats()},30000)}else if(ownerStatsInterval){clearInterval(ownerStatsInterval);ownerStatsInterval=null}if(page==="profile")loadMemberWarnings()}
 document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.page)));
+document.addEventListener("click",event=>{
+  const discoverButton=event.target.closest("[data-discover-page]");
+  if(!discoverButton)return;
+  event.preventDefault();
+  const destination=discoverButton.getAttribute("data-discover-page");
+  if(destination==="community"||destination==="tech")go(destination);
+});
+
 function escapeHTML(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function renderMentions(value){return escapeHTML(value).replace(/(^|\\s)@([A-Za-z0-9_]+)/g,'$1<span class="mention">@$2</span>')}
 function timeAgo(value){if(!value)return "Recently";const d=new Date(value);if(Number.isNaN(d.getTime()))return "Recently";return d.toLocaleString()}
