@@ -67,6 +67,7 @@ button,input,textarea{font:inherit}button{cursor:pointer}.app{display:grid;grid-
 .learning-entry pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#080812;border:1px solid var(--line);border-radius:9px;padding:12px;font-size:11px;overflow:auto}
 .learning-entry-meta{font-size:10px;color:var(--muted);margin-bottom:9px}
 .learning-entry-badge{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:3px 8px;font-size:10px;color:#c9b8ff;margin-right:5px}
+.learning-preview{margin-top:18px;padding:16px;border:1px solid var(--line);border-radius:14px;background:#09091680}.learning-preview h3{margin:0}
 @media(max-width:620px){.learning-options{grid-template-columns:1fr}}
 </style>
 <div class="delete-modal-backdrop" id="editPostModal" role="dialog" aria-modal="true" aria-labelledby="editPostTitle" aria-describedby="editPostDescription">
@@ -338,6 +339,13 @@ h1 {
             <option value="public">Share with VECTRICK members</option>
           </select>
         </div>
+      </div>
+      <div class="learning-preview">
+        <div class="section-head"><h3>Code preview</h3><span class="tag">HTML & CSS</span></div>
+        <p class="muted">Choose HTML or CSS above, write some code, then run it to see the result here. JavaScript execution is not enabled in this preview.</p>
+        <button class="btn secondary small" type="button" id="runLearningPreview">▶ Run preview</button>
+        <p id="learningPreviewMessage" class="muted" aria-live="polite">Your preview will appear here.</p>
+        <iframe id="learningPreviewFrame" title="Your HTML and CSS practice preview" sandbox="" referrerpolicy="no-referrer" style="display:block;width:100%;min-height:250px;background:#fff;border:1px solid var(--line);border-radius:12px;margin-top:12px"></iframe>
       </div>
       <div><button class="btn" type="button" id="saveLearningEntry">Save my practice</button></div>
       <p id="learningLabMessage" class="muted" aria-live="polite">Sign in to save your learning notes and practice.</p>
@@ -868,6 +876,29 @@ async function loadLearningEntries(){
     return '<article class="learning-entry"><h3>'+escapeHTML(entry.title)+'</h3><div class="learning-entry-meta"><span class="learning-entry-badge">'+escapeHTML(entry.language||"Other")+'</span><span class="learning-entry-badge">'+escapeHTML(visibility)+'</span> '+escapeHTML(date)+(own?" · Your work":" · Community practice")+'</div><p>'+escapeHTML(entry.reflection||"")+'</p>'+(entry.code_text?'<pre><code>'+escapeHTML(entry.code_text)+'</code></pre>':"")+'</article>';
   }).join("");
 }
+function runLearningPreview(){
+  const language=$("learningLanguage").value;
+  const code=$("learningCode").value;
+  const frame=$("learningPreviewFrame");
+  const message=$("learningPreviewMessage");
+  if(language!=="HTML"&&language!=="CSS"){
+    frame.srcdoc="";
+    message.textContent=language==="JavaScript"?"JavaScript preview is not enabled yet. We'll add a separate safe practice checker later.":"Choose HTML or CSS to use the live preview.";
+    return;
+  }
+  const policy='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:; font-src \'none\'; connect-src \'none\'; frame-src \'none\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'">';
+  let page="";
+  if(language==="HTML"){
+    page='<!doctype html><html><head><meta charset="utf-8">'+policy+'<meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:Arial,sans-serif;padding:16px;color:#222}</style></head><body>'+code+'</body></html>';
+  }else{
+    const safeCss=code.replace(/<\\/style/gi,"<\\\\/style");
+    page='<!doctype html><html><head><meta charset="utf-8">'+policy+'<meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:Arial,sans-serif;padding:18px;background:#f4f4f8;color:#222}.practice-card{padding:18px;border-radius:12px;background:white;max-width:420px;border:1px solid #ddd}</style><style>'+safeCss+'</style></head><body><div class="practice-card"><h1>My CSS practice</h1><p>Change the colours, text and spacing of this sample using your CSS.</p><button>Sample button</button></div></body></html>';
+  }
+  frame.srcdoc=page;
+  message.textContent="Preview rendered. This shows how your HTML or CSS looks; it does not automatically grade your code.";
+}
+$("runLearningPreview").addEventListener("click",runLearningPreview);
+$("learningLanguage").addEventListener("change",()=>{$("learningPreviewMessage").textContent="Language changed. Click Run preview to update.";});
 $("openLearningForm").addEventListener("click",()=>{const form=$("learningForm");const opening=form.style.display==="none";form.style.display=opening?"grid":"none";$("openLearningForm").textContent=opening?"Close practice form":"＋ Write what I practised";if(opening)$("learningTitle").focus()});
 $("saveLearningEntry").addEventListener("click",async()=>{
   if(!currentUser){toast("Please sign in to save your practice.");openAuth();return}
