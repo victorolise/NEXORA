@@ -48,6 +48,13 @@ button,input,textarea{font:inherit}button{cursor:pointer}.app{display:grid;grid-
 
 
 .post-avatar-link,.post-author-link{border:0;background:transparent;padding:0;color:inherit;cursor:pointer}.post-avatar-link{border-radius:50%;line-height:0}.post-author-link{font-weight:800;font-size:13px;text-align:left}.post-author-link:hover{color:#c4b5fd;text-decoration:underline}.post-actions button.follow-button.is-following{border-color:#34d39999;background:#34d39918;color:#86efac}.member-profile-modal{max-height:85vh;overflow:auto}.member-profile-post{border:1px solid var(--line);background:#ffffff05;border-radius:11px;padding:12px;margin:9px 0}.member-profile-post p{margin:0;color:#e1ddf3;font-size:12px;line-height:1.6;white-space:pre-wrap}.member-profile-post-meta{margin-top:8px;color:var(--muted);font-size:10px}.member-profile-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0}.member-profile-stat-button{width:100%;font:inherit;color:inherit;text-align:left;cursor:pointer}.member-profile-stat-button span{display:block;color:var(--muted);font-size:10px;margin-top:5px}.member-profile-stat-button:hover{border-color:var(--accent)}.member-follow-list{border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 16px;background:#ffffff05}.member-follow-list[hidden]{display:none}.member-follow-list h3{margin:0 0 9px}.member-follow-list-item{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:10px 8px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--text);text-align:left;cursor:pointer}.member-follow-list-item:last-child{border-bottom:0}.member-follow-list-item small{color:var(--muted)}.member-profile-modal h3{font-size:13px;margin:16px 0 4px}.member-profile-modal p{overflow-wrap:anywhere}
+
+.lesson-card{background:var(--panel,rgba(255,255,255,.035));border:1px solid var(--border,rgba(255,255,255,.1));border-radius:18px;padding:22px;margin:18px 0}
+.lesson-card h2{margin:10px 0}
+.lesson-code{white-space:pre-wrap;overflow-x:auto;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:16px;line-height:1.65}
+.lesson-quiz{border-color:rgba(145,100,255,.4)}
+.lesson-choices{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.lesson-choices .btn{min-width:82px}
 </style>
 <div class="delete-modal-backdrop" id="editPostModal" role="dialog" aria-modal="true" aria-labelledby="editPostTitle" aria-describedby="editPostDescription">
   <div class="delete-modal">
@@ -164,15 +171,66 @@ button,input,textarea{font:inherit}button{cursor:pointer}.app{display:grid;grid-
   </div>
 </section>
 <section class="page" id="page-tech">
-  <div class="eyebrow">VECTRICK TECH HUB</div><h1>Learn. Build. <span class="gradient">Level up.</span></h1><p class="muted">A friendly starting point for your technology journey.</p>
-  <div class="feature-banner"><span class="tag">START HERE</span><h2>Web development pathway</h2><p class="muted">Learn how real websites are structured, styled and made interactive.</p><button class="btn small" onclick="toast('Your learning pathway is ready for the next build stage!')">Begin pathway →</button></div>
+  <div class="eyebrow">VECTRICK TECH HUB</div>
+  <h1>Learn. Build. <span class="gradient">Level up.</span></h1>
+  <p class="muted">A friendly starting point for your technology journey. Start with the basics and learn at your own pace.</p>
+  <div class="feature-banner">
+    <span class="tag">START HERE · BEGINNER</span>
+    <h2>Your first HTML lessons</h2>
+    <p class="muted">HTML gives a webpage its structure. These short lessons introduce the building blocks used to create websites.</p>
+    <a class="btn small" href="#html-lesson-1">Start learning ↓</a>
+  </div>
+  <div class="lesson-card" id="html-lesson-1">
+    <span class="tag">LESSON 1 · THE BASICS</span>
+    <h2>What is HTML?</h2>
+    <p>HTML stands for <strong>HyperText Markup Language</strong>. It tells a browser what different parts of a webpage are, such as headings, paragraphs and links.</p>
+    <p>HTML uses elements. Most elements have an opening tag and a closing tag. For example:</p>
+    <pre class="lesson-code"><code>&lt;p&gt;Hello, VECTRICK!&lt;/p&gt;</code></pre>
+    <p><code>&lt;p&gt;</code> starts a paragraph, and <code>&lt;/p&gt;</code> ends it.</p>
+  </div>
+  <div class="lesson-card">
+    <span class="tag">LESSON 2 · PAGE STRUCTURE</span>
+    <h2>The basic shape of a webpage</h2>
+    <p>A simple HTML page has a document setup, a head for page information, and a body for what visitors see.</p>
+    <pre class="lesson-code"><code>&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+  &lt;head&gt;
+    &lt;title&gt;My first page&lt;/title&gt;
+  &lt;/head&gt;
+  &lt;body&gt;
+    &lt;h1&gt;Hello!&lt;/h1&gt;
+    &lt;p&gt;I made a webpage.&lt;/p&gt;
+  &lt;/body&gt;
+&lt;/html&gt;</code></pre>
+    <p>The browser displays the heading and paragraph from inside the <code>&lt;body&gt;</code>.</p>
+  </div>
+  <div class="lesson-card">
+    <span class="tag">LESSON 3 · TEXT</span>
+    <h2>Headings and paragraphs</h2>
+    <p>Use heading tags for titles. <code>&lt;h1&gt;</code> is the main heading, while <code>&lt;h2&gt;</code> is a smaller section heading. Use <code>&lt;p&gt;</code> for normal paragraph text.</p>
+    <pre class="lesson-code"><code>&lt;h1&gt;My website&lt;/h1&gt;
+&lt;h2&gt;About me&lt;/h2&gt;
+&lt;p&gt;Welcome to my first website.&lt;/p&gt;</code></pre>
+    <p><strong>Mini task:</strong> Imagine a page about your favourite game. What would you use for its main title: a heading or a paragraph?</p>
+  </div>
+  <div class="lesson-card lesson-quiz">
+    <span class="tag">QUICK CHECK</span>
+    <h2>Test what you learned</h2>
+    <p>Which HTML tag is normally used for the main heading on a page?</p>
+    <div class="lesson-choices">
+      <button class="btn small secondary" type="button" onclick="checkHtmlBasicsAnswer('p')">&lt;p&gt;</button>
+      <button class="btn small secondary" type="button" onclick="checkHtmlBasicsAnswer('h1')">&lt;h1&gt;</button>
+      <button class="btn small secondary" type="button" onclick="checkHtmlBasicsAnswer('body')">&lt;body&gt;</button>
+    </div>
+    <p id="html-quiz-feedback" class="muted" aria-live="polite">Choose an answer to see your result.</p>
+  </div>
+  <h2>What's coming next?</h2>
   <div class="grid">
-    <div class="tile"><div class="tile-icon">🧱</div><h3>HTML foundations</h3><p>Build the structure of a web page using headings, links, images and forms.</p><span class="tag">BEGINNER</span></div>
-    <div class="tile"><div class="tile-icon">🎨</div><h3>CSS design</h3><p>Use colours, spacing, layouts and responsive design to style websites.</p><span class="tag">BEGINNER</span></div>
-    <div class="tile"><div class="tile-icon">⚙️</div><h3>JavaScript</h3><p>Make buttons, menus, forms and interactive features work.</p><span class="tag">BEGINNER</span></div>
-    <div class="tile"><div class="tile-icon">🗄️</div><h3>Databases</h3><p>Understand how apps store accounts, posts and other information.</p><span class="tag">NEXT LEVEL</span></div>
-    <div class="tile"><div class="tile-icon">🔐</div><h3>Web security</h3><p>Learn privacy, safe authentication and responsible data handling.</p><span class="tag">IMPORTANT</span></div>
-    <div class="tile"><div class="tile-icon">🚀</div><h3>Publish a project</h3><p>Deploy a website so other people can visit it online.</p><span class="tag">CREATOR</span></div>
+    <div class="tile"><div class="tile-icon">🎨</div><h3>CSS design</h3><p>Learn colours, spacing, layouts and responsive design.</p><span class="tag">UP NEXT</span></div>
+    <div class="tile"><div class="tile-icon">⚙️</div><h3>JavaScript</h3><p>Make buttons, menus and interactive features work.</p><span class="tag">UP NEXT</span></div>
+    <div class="tile"><div class="tile-icon">🗄️</div><h3>Databases</h3><p>Understand how apps store accounts and information.</p><span class="tag">COMING LATER</span></div>
+    <div class="tile"><div class="tile-icon">🔐</div><h3>Web security</h3><p>Learn privacy, safe authentication and responsible data handling.</p><span class="tag">COMING LATER</span></div>
+    <div class="tile"><div class="tile-icon">🚀</div><h3>Publish a project</h3><p>Learn how to put a website online for others to visit.</p><span class="tag">COMING LATER</span></div>
   </div>
 </section>
 <section class="page" id="page-market">
@@ -292,6 +350,17 @@ let profileActivityVisibility="followers";
 let activeFilter="All", currentUser=null, isSignup=true, postProfiles={}, communitySearchQuery="";let founderPostUserIds=new Set();
 let isFounderAccount=false;
 const $=id=>document.getElementById(id);
+function checkHtmlBasicsAnswer(answer){
+  const feedback=$("html-quiz-feedback");
+  if(!feedback)return;
+  if(answer==="h1"){
+    feedback.textContent="Correct! <h1> is used for the main heading.";
+    feedback.style.color="#69d99b";
+  }else{
+    feedback.textContent="Not quite. Hint: the number 1 marks the main heading level. Try again!";
+    feedback.style.color="";
+  }
+}
 function toast(message){$("toast").textContent=message;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2400)}
 let activityHeartbeat=null;let activityHeartbeatUserId=null;let activityVisibilityListenerAdded=false;
 async function sendActivityPing(userId){if(!userId||!currentUser||currentUser.id!==userId||document.visibilityState==="hidden")return;const {error}=await supabaseClient.rpc("update_my_last_seen");if(error)console.warn("Activity update issue",error)}
