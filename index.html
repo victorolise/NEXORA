@@ -133,6 +133,7 @@ button,input,textarea{font:inherit}button{cursor:pointer}.app{display:grid;grid-
     <button data-page="discover"><span class="ico">◈</span><span class="nav-text">Discover</span></button>
     <button data-page="community"><span class="ico">◉</span><span class="nav-text">Community</span></button>
     <button data-page="tech"><span class="ico">⌘</span><span class="nav-text">Tech Hub</span></button>
+    <button data-page="learning"><span class="ico">✎</span><span class="nav-text">Learning Lab</span></button>
     <button data-page="market"><span class="ico">◇</span><span class="nav-text">VECTRICK Market</span></button>
     <button data-page="profile"><span class="ico">◎</span><span class="nav-text">My Profile</span></button>
     <button data-page="saved"><span class="ico">▣</span><span class="nav-text">Saved Posts</span></button>
@@ -293,11 +294,24 @@ h1 {
     </div>
     <p id="css-quiz-feedback" class="muted" aria-live="polite">Choose an answer to see your result.</p>
   </div>
+  <h2>What's coming next?</h2>
+  <div class="grid">
+    <div class="tile"><div class="tile-icon">🎨</div><h3>CSS design</h3><p>Learn colours, spacing, layouts and responsive design.</p><span class="tag">LESSONS ADDED ABOVE</span></div>
+    <div class="tile"><div class="tile-icon">⚙️</div><h3>JavaScript</h3><p>Make buttons, menus and interactive features work.</p><span class="tag">UP NEXT</span></div>
+    <div class="tile"><div class="tile-icon">🗄️</div><h3>Databases</h3><p>Understand how apps store accounts and information.</p><span class="tag">COMING LATER</span></div>
+    <div class="tile"><div class="tile-icon">🔐</div><h3>Web security</h3><p>Learn privacy, safe authentication and responsible data handling.</p><span class="tag">COMING LATER</span></div>
+    <div class="tile"><div class="tile-icon">🚀</div><h3>Publish a project</h3><p>Learn how to put a website online for others to visit.</p><span class="tag">COMING LATER</span></div>
+  </div>
+</section>
+  <section class="page" id="page-learning">
+  <div class="eyebrow">VECTRICK LEARNING LAB</div>
+  <h1>Learn it. <span class="gradient">Try it. Share it.</span></h1>
+  <p class="muted">A separate space to record what you practised, experiment with code and share your progress when you are ready.</p>
   <section class="learning-lab" id="vectrick-learning-lab">
-    <span class="tag">VECTRICK LEARNING LAB</span>
-    <h2>Learn it. Try it. Share it.</h2>
-    <p class="muted">Write what you learned, save your practice code, and share your progress with other learners when you feel ready. Your work is private unless you choose to publish it.</p>
-    <div class="learning-form">
+    <h2>Your practice space</h2>
+    <p class="muted">Your work stays private unless you choose to share it.</p>
+    <button class="btn" type="button" id="openLearningForm">＋ Write what I practised</button>
+    <div class="learning-form" id="learningForm" style="display:none">
       <div>
         <label for="learningTitle">What are you practising?</label>
         <input id="learningTitle" maxlength="100" placeholder="Example: My first HTML heading">
@@ -331,15 +345,8 @@ h1 {
     <div class="section-head"><h2>My learning & shared work</h2></div>
     <div id="learningEntries"><div class="empty">Your saved practice will appear here.</div></div>
   </section>
-  <h2>What's coming next?</h2>
-  <div class="grid">
-    <div class="tile"><div class="tile-icon">🎨</div><h3>CSS design</h3><p>Learn colours, spacing, layouts and responsive design.</p><span class="tag">LESSONS ADDED ABOVE</span></div>
-    <div class="tile"><div class="tile-icon">⚙️</div><h3>JavaScript</h3><p>Make buttons, menus and interactive features work.</p><span class="tag">UP NEXT</span></div>
-    <div class="tile"><div class="tile-icon">🗄️</div><h3>Databases</h3><p>Understand how apps store accounts and information.</p><span class="tag">COMING LATER</span></div>
-    <div class="tile"><div class="tile-icon">🔐</div><h3>Web security</h3><p>Learn privacy, safe authentication and responsible data handling.</p><span class="tag">COMING LATER</span></div>
-    <div class="tile"><div class="tile-icon">🚀</div><h3>Publish a project</h3><p>Learn how to put a website online for others to visit.</p><span class="tag">COMING LATER</span></div>
-  </div>
 </section>
+
 <section class="page" id="page-market">
   <div class="eyebrow">VECTRICK MARKET</div><h1>Discover the <span class="gradient">marketplace.</span></h1><p class="muted">A future home for creator resources, digital tools and community projects.</p>
   <div class="feature-banner" style="margin-top:22px"><span class="tag">COMING IN A FUTURE UPDATE</span><h2>Built for creators.</h2><p class="muted">Explore original templates, game-building resources, learning guides and digital creations when the marketplace launches.</p></div>
@@ -664,7 +671,7 @@ async function loadMemberWarnings(){
   const unread=warnings.filter(w=>!w.read_at).map(w=>w.id);
   if(unread.length){const {error:readError}=await supabaseClient.from("member_warnings").update({read_at:new Date().toISOString()}).in("id",unread).eq("member_id",currentUser.id);if(readError)console.warn("Could not mark warnings as read",readError)}
 }
-function go(page){const isFounder=!!currentUser&&isFounderAccount;if(page==="owner"&&!isFounder){page="home";toast("The Owner dashboard is only available to the founder account.");}document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));const target=$("page-"+page);if(target)target.classList.add("active");document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));window.scrollTo({top:0,behavior:"smooth"});if(page==="tech")loadLearningEntries();if(page==="community")renderPosts();if(page==="saved")renderSavedPosts();if(page==="owner"){loadOwnerStats();loadOwnerReports();loadOwnerWarnings();if(ownerStatsInterval)clearInterval(ownerStatsInterval);ownerStatsInterval=setInterval(()=>{if(document.getElementById("page-owner")?.classList.contains("active"))loadOwnerStats()},30000)}else if(ownerStatsInterval){clearInterval(ownerStatsInterval);ownerStatsInterval=null}if(page==="profile")loadMemberWarnings()}
+function go(page){const isFounder=!!currentUser&&isFounderAccount;if(page==="owner"&&!isFounder){page="home";toast("The Owner dashboard is only available to the founder account.");}document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));const target=$("page-"+page);if(target)target.classList.add("active");document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));window.scrollTo({top:0,behavior:"smooth"});if(page==="learning")loadLearningEntries();if(page==="community")renderPosts();if(page==="saved")renderSavedPosts();if(page==="owner"){loadOwnerStats();loadOwnerReports();loadOwnerWarnings();if(ownerStatsInterval)clearInterval(ownerStatsInterval);ownerStatsInterval=setInterval(()=>{if(document.getElementById("page-owner")?.classList.contains("active"))loadOwnerStats()},30000)}else if(ownerStatsInterval){clearInterval(ownerStatsInterval);ownerStatsInterval=null}if(page==="profile")loadMemberWarnings()}
 document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.page)));
 document.addEventListener("click",event=>{
   const discoverButton=event.target.closest("[data-discover-page]");
@@ -861,6 +868,7 @@ async function loadLearningEntries(){
     return '<article class="learning-entry"><h3>'+escapeHTML(entry.title)+'</h3><div class="learning-entry-meta"><span class="learning-entry-badge">'+escapeHTML(entry.language||"Other")+'</span><span class="learning-entry-badge">'+escapeHTML(visibility)+'</span> '+escapeHTML(date)+(own?" · Your work":" · Community practice")+'</div><p>'+escapeHTML(entry.reflection||"")+'</p>'+(entry.code_text?'<pre><code>'+escapeHTML(entry.code_text)+'</code></pre>':"")+'</article>';
   }).join("");
 }
+$("openLearningForm").addEventListener("click",()=>{const form=$("learningForm");const opening=form.style.display==="none";form.style.display=opening?"grid":"none";$("openLearningForm").textContent=opening?"Close practice form":"＋ Write what I practised";if(opening)$("learningTitle").focus()});
 $("saveLearningEntry").addEventListener("click",async()=>{
   if(!currentUser){toast("Please sign in to save your practice.");openAuth();return}
   const title=$("learningTitle").value.trim();
