@@ -345,7 +345,7 @@ h1 {
         <p class="muted">Choose HTML or CSS above, write some code, then run it to see the result here. JavaScript execution is not enabled in this preview.</p>
         <button class="btn secondary small" type="button" id="runLearningPreview">▶ Run preview</button>
         <button class="btn secondary small" type="button" id="checkLearningCode" style="margin-left:8px">✓ Check my code</button>
-        <p id="learningCheckMessage" class="muted" aria-live="polite">Use Check my code for a few beginner-level checks.</p>
+        <p id="learningCheckMessage" class="muted" aria-live="polite">The inspector checks common HTML, CSS and JavaScript errors. It cannot detect every logic or design mistake.</p>
         <p id="learningPreviewMessage" class="muted" aria-live="polite">Your preview will appear here.</p>
         <iframe id="learningPreviewFrame" title="Your HTML and CSS practice preview" sandbox="" referrerpolicy="no-referrer" style="display:block;width:100%;min-height:250px;background:#fff;border:1px solid var(--line);border-radius:12px;margin-top:12px"></iframe>
       </div>
@@ -882,58 +882,75 @@ function checkLearningCode(){
   const language=$("learningLanguage").value;
   const code=$("learningCode").value.trim();
   const output=$("learningCheckMessage");
-  if(!code){output.textContent="Needs fixing: write some code first, then check it again.";return}
+  if(!code){output.textContent="Write some code first, then check it again.";return}
+  const findings=[];
   if(language==="HTML"){
-    const parts=code.split("<").slice(1);
-    const stack=[];
-    const voidTags=["area","base","br","col","embed","hr","img","input","link","meta","param","source","track","wbr"];
-    const knownTags=["a","abbr","address","article","aside","audio","b","blockquote","body","br","button","canvas","caption","code","col","data","datalist","dd","del","details","dfn","dialog","div","dl","dt","em","fieldset","figcaption","figure","footer","form","h1","h2","h3","h4","h5","h6","head","header","hr","html","i","iframe","img","input","ins","label","legend","li","link","main","map","mark","meta","meter","nav","ol","optgroup","option","output","p","picture","pre","progress","q","s","script","section","select","small","source","span","strong","style","sub","summary","sup","table","tbody","td","template","textarea","tfoot","th","thead","time","title","tr","track","u","ul","var","video","wbr"];
-    let issue="";
-    for(const part of parts){
-      const close=part.indexOf(">");
-      if(close<0){
-        const unfinished=part.trim();
-        if(unfinished&&(unfinished[0]==="/"||(unfinished[0]>="A"&&unfinished[0]<="Z")||(unfinished[0]>="a"&&unfinished[0]<="z"))){
-          issue="It looks like a tag is unfinished. Check the part that starts with <"+unfinished+". Add the missing > or remove the incomplete tag.";
-          break;
-        }
-        continue;
+    const doc=new DOMParser().parseFromString(code,"text/html");
+    const knownTags=["a","abbr","address","area","article","aside","audio","b","base","blockquote","body","br","button","canvas","caption","cite","code","col","colgroup","data","datalist","dd","del","details","dfn","dialog","div","dl","dt","em","embed","fieldset","figcaption","figure","footer","form","h1","h2","h3","h4","h5","h6","head","header","hr","html","i","iframe","img","input","ins","kbd","label","legend","li","link","main","map","mark","meta","meter","nav","noscript","object","ol","optgroup","option","output","p","param","picture","pre","progress","q","rp","rt","ruby","s","samp","script","section","select","small","source","span","strong","style","sub","summary","sup","table","tbody","td","template","textarea","tfoot","th","thead","time","title","tr","track","u","ul","var","video","wbr"];
+    const nodes=doc.body.querySelectorAll("*");
+    for(const node of nodes){
+      const tag=node.tagName.toLowerCase();
+      if(!knownTags.includes(tag))findings.push("Unknown HTML element <"+tag+">. Check the tag spelling.");
+      if(tag==="img"){
+        if(!node.hasAttribute("src")||!node.getAttribute("src").trim())findings.push("<img> needs a non-empty src attribute to show an image.");
+        if(!node.hasAttribute("alt"))findings.push("Add alt text to <img> so people using screen readers can understand the image.");
       }
-      let token=part.slice(0,close).trim();
-      if(!token||token[0]==="!"||token[0]==="?")continue;
-      const closing=token[0]==="/";
-      if(closing)token=token.slice(1).trim();
-      const name=token.split(/\s|\//)[0].toLowerCase();
-      if(!name)continue;
-      if(!knownTags.includes(name)){
-        issue="I don't recognize <"+name+"> as a common HTML tag. Check its spelling.";
-        break;
+      if(tag==="a"&&!node.hasAttribute("href"))findings.push("<a> has no href attribute, so it is not linked to a destination.");
+      for(const attr of node.attributes){
+        if(attr.name.startsWith("on"))findings.push("Inline event attribute "+attr.name+" found. For safer, cleaner practice, use JavaScript event listeners instead.");
+        if(attr.name==="id"&&doc.querySelectorAll("[id='"+attr.value+"']").length>1)findings.push("The id '"+attr.value+"' is used more than once. HTML ids should be unique.");
       }
-      if(voidTags.includes(name)||token.endsWith("/"))continue;
-      if(closing){
-        if(!stack.length||stack[stack.length-1]!==name){issue="Check the closing tag for <"+name+">. Make sure every opening tag has a matching closing tag in the correct order.";break}
-        stack.pop();
-      }else stack.push(name);
     }
-    if(!issue&&stack.length)issue="You opened <"+stack[stack.length-1]+"> but did not close it.";
-    if(issue){output.textContent="Needs fixing: "+issue;return}
-    if(!parts.length){output.textContent="Needs fixing: add an HTML element such as <h1>Hello!</h1>.";return}
-    output.textContent="Looks good! The common HTML tag check passed. Plain text is allowed, and this is not a full HTML validator.";
+    const openTags=code.split("<").slice(1);
+    for(const part of openTags){
+      const trimmed=part.trim();
+      if(trimmed&&!trimmed.includes(">")&&(trimmed[0]==="/"||/[A-Za-z]/.test(trimmed[0]))){findings.push("An HTML tag appears unfinished. Check for a missing >.");break}
+    }
+    const title=doc.querySelector("title");
+    if(!title)findings.push("Consider adding a <title> inside <head> so the page has a browser-tab title.");
+    if(findings.length){
+      output.textContent="HTML check found "+findings.length+" note(s): "+findings.slice(0,5).join(" ");
+    }else{
+      output.textContent="No common HTML issues were detected. The browser may still repair some invalid HTML automatically; this is not a complete validator.";
+    }
     return;
   }
   if(language==="CSS"){
-    let depth=0,issue="";
-    for(const ch of code){if(ch==="{")depth++;if(ch==="}"){depth--;if(depth<0){issue="There is a closing } without a matching opening {.";break}}}
-    if(!issue&&depth!==0)issue="A CSS rule is missing a closing }.";
-    if(!issue&&(!code.includes("{")||!code.includes("}")||!code.includes(":")))issue="Add a selector and a declaration, for example: p { color: purple; }.";
-    if(!issue){
-      const rules=code.split("}");
-      for(const rule of rules){if(rule.trim()&&!rule.includes(":")){issue="A CSS declaration needs a property and value separated by a colon.";break}}
+    if(typeof CSSStyleSheet==="undefined"){
+      output.textContent="This browser does not support the built-in CSS checker. Try an updated browser.";
+      return;
     }
-    output.textContent=issue?"Needs fixing: "+issue:"Looks good! The basic CSS structure check passed. This is not a full CSS validator.";
+    try{
+      const sheet=new CSSStyleSheet();
+      sheet.replaceSync(code);
+      if(!sheet.cssRules.length)findings.push("No CSS rules were found. Add a selector and a rule, such as p { color: purple; }.");
+      for(const rule of sheet.cssRules){
+        if(rule.type===CSSRule.STYLE_RULE){
+          const declarations=rule.style;
+          if(!declarations.length)findings.push("The rule for "+rule.selectorText+" is empty.");
+          for(let i=0;i<declarations.length;i++){
+            const property=declarations[i];
+            const value=declarations.getPropertyValue(property).trim();
+            if(!CSS.supports(property,value))findings.push("The declaration '"+property+": "+value+"' is not supported by this browser. Check the property name and value.");
+          }
+        }
+      }
+    }catch(error){
+      findings.push("The browser could not parse this CSS. Check braces, colons, semicolons and property values. "+(error&&error.message?error.message:""));
+    }
+    output.textContent=findings.length?"CSS check found "+findings.length+" issue(s): "+findings.slice(0,5).join(" "):"The browser parsed your CSS and found no unsupported declarations. Some design or logic mistakes may still need visual checking.";
     return;
   }
-  output.textContent=language==="JavaScript"?"JavaScript checking is not available yet. We'll add a separate beginner-friendly checker later.":"Choose HTML or CSS to run the beginner checks.";
+  if(language==="JavaScript"){
+    try{
+      new Function(code);
+      output.textContent="JavaScript syntax check passed. This only checks whether the code can be parsed; it does not run the code or detect every undefined variable, logic error or unexpected result.";
+    }catch(error){
+      output.textContent="JavaScript syntax error: "+(error&&error.message?error.message:"Check your brackets, quotes, parentheses and operators.")+" This checker reports the browser's parser message; line numbers may vary.";
+    }
+    return;
+  }
+  output.textContent="Choose HTML, CSS or JavaScript to check your code.";
 }
 $("checkLearningCode").addEventListener("click",checkLearningCode);
 function runLearningPreview(){
