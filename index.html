@@ -887,25 +887,38 @@ function checkLearningCode(){
     const parts=code.split("<").slice(1);
     const stack=[];
     const voidTags=["area","base","br","col","embed","hr","img","input","link","meta","param","source","track","wbr"];
+    const knownTags=["a","abbr","address","article","aside","audio","b","blockquote","body","br","button","canvas","caption","code","col","data","datalist","dd","del","details","dfn","dialog","div","dl","dt","em","fieldset","figcaption","figure","footer","form","h1","h2","h3","h4","h5","h6","head","header","hr","html","i","iframe","img","input","ins","label","legend","li","link","main","map","mark","meta","meter","nav","ol","optgroup","option","output","p","picture","pre","progress","q","s","script","section","select","small","source","span","strong","style","sub","summary","sup","table","tbody","td","template","textarea","tfoot","th","thead","time","title","tr","track","u","ul","var","video","wbr"];
     let issue="";
     for(const part of parts){
       const close=part.indexOf(">");
-      if(close<0)continue;
+      if(close<0){
+        const unfinished=part.trim();
+        if(unfinished&&(unfinished[0]==="/"||(unfinished[0]>="A"&&unfinished[0]<="Z")||(unfinished[0]>="a"&&unfinished[0]<="z"))){
+          issue="It looks like a tag is unfinished. Check the part that starts with <"+unfinished+". Add the missing > or remove the incomplete tag.";
+          break;
+        }
+        continue;
+      }
       let token=part.slice(0,close).trim();
       if(!token||token[0]==="!"||token[0]==="?")continue;
       const closing=token[0]==="/";
       if(closing)token=token.slice(1).trim();
-      const name=token.split(" ")[0].split("/")[0].toLowerCase();
-      if(!name||voidTags.includes(name)||token.endsWith("/"))continue;
+      const name=token.split(/\s|\//)[0].toLowerCase();
+      if(!name)continue;
+      if(!knownTags.includes(name)){
+        issue="I don't recognize <"+name+"> as a common HTML tag. Check its spelling.";
+        break;
+      }
+      if(voidTags.includes(name)||token.endsWith("/"))continue;
       if(closing){
-        if(!stack.length||stack[stack.length-1]!==name){issue="Check the closing tag for <"+name+">. Make sure tags close in the correct order.";break}
+        if(!stack.length||stack[stack.length-1]!==name){issue="Check the closing tag for <"+name+">. Make sure every opening tag has a matching closing tag in the correct order.";break}
         stack.pop();
       }else stack.push(name);
     }
     if(!issue&&stack.length)issue="You opened <"+stack[stack.length-1]+"> but did not close it.";
     if(issue){output.textContent="Needs fixing: "+issue;return}
     if(!parts.length){output.textContent="Needs fixing: add an HTML element such as <h1>Hello!</h1>.";return}
-    output.textContent="Looks good! The basic HTML tag check passed. This is not a full HTML validator.";
+    output.textContent="Looks good! The common HTML tag check passed. Plain text is allowed, and this is not a full HTML validator.";
     return;
   }
   if(language==="CSS"){
