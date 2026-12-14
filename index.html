@@ -987,7 +987,7 @@ function checkLearningCode(){
       for(const rule of sheet.cssRules){
         if(rule.type===CSSRule.STYLE_RULE){
           const declarations=rule.style;
-          if(!declarations.length)findings.push("The rule for "+rule.selectorText+" is empty.");
+          if(!declarations.length)findings.push("The selector "+rule.selectorText+" has no styles inside its braces. Add a property, such as color: blue, or remove the empty rule.");
           if(seenSelectors.has(rule.selectorText))findings.push("The selector '"+rule.selectorText+"' appears more than once. This may be intentional, but check whether you meant to combine the rules.");
           seenSelectors.add(rule.selectorText);
           for(let i=0;i<declarations.length;i++){
@@ -1002,7 +1002,7 @@ function checkLearningCode(){
         }
       }
     }catch(error){
-      findings.push("The browser could not parse this CSS. Check braces, colons, semicolons and property values. "+(error&&error.message?error.message:""));
+      findings.push("CSS could not be read. Check that every { has a matching }, each property has a colon (:), and declarations are separated with semicolons (;). "+(error&&error.message?error.message:""));
     }
     showLearningCheckMessage(output,findings.length?"CSS check found "+findings.length+" issue(s): "+findings.slice(0,5).join(" "):"The browser parsed your CSS and found no unsupported declarations. Some design or logic mistakes may still need visual checking.",findings.length?"warning":"success");
     return;
@@ -1064,12 +1064,12 @@ function checkLearningCode(){
     }
     const notes=[];
     if(possible.length)notes.push("Possible undeclared name(s): "+possible.slice(0,5).join(", ")+". Check for a missing declaration or a spelling mistake. This is a heuristic and may flag names supplied by your own environment.");
-    if(/\\bif\\s*\\([^)]*[^=!<>]=[^=][^)]*\\)/.test(plain))notes.push("An assignment (=) appears inside an if condition. If you meant to compare values, use === or !== instead.");
-    if(/(^|[^=!])==(?!=)|!=(?!=)/.test(plain))notes.push("A loose comparison operator (== or !=) was found. Consider === or !== to avoid unexpected type conversions.");
-    if(/\\b(?:let|const|var)\\s+[A-Za-z_$][\\w$]*\\s*=\\s*undefined\\b/.test(plain))notes.push("A variable is explicitly set to undefined. Check whether you meant to give it a useful starting value.");
-    if(/\\b(?:if|while)\\s*\\(\\s*(?:true|false)\\s*\\)/.test(plain))notes.push("A condition always uses true or false. Check whether this is intentional, especially in loops.");
-    if(/\\b(?:if|for|while)\\s*\\([^)]*\\)\\s*\\{\\s*\\}/.test(plain))notes.push("An empty control block was found. Check whether you forgot to add code inside the braces.");
-    if(/\\bdebugger\\s*;?/.test(plain))notes.push("A debugger statement was found. Remove it when you finish debugging.");
+    if(/\bif\s*\([^)]*[^=!<>]=[^=][^)]*\)/.test(plain))notes.push("You used = inside an if condition. A single = changes a value; use === when you want to compare two values.");
+    if(/(^|[^=!])==(?!=)|!=(?!=)/.test(plain))notes.push("You used == or !=. These can compare values in unexpected ways; beginners should usually use === or !==.");
+    if(/\b(?:let|const|var)\s+[A-Za-z_$][\w$]*\s*=\s*undefined\b/.test(plain))notes.push("This variable starts as undefined, which means it has no useful value yet. Give it a starting value if you need one.");
+    if(/\b(?:if|while)\s*\(\s*(?:true|false)\s*\)/.test(plain))notes.push("This condition is always true or always false. Check that you did not mean to compare a variable.");
+    if(/\b(?:if|for|while)\s*\([^)]*\)\s*\{\s*\}/.test(plain))notes.push("This if, for or while block is empty. Add the code you want it to run, or remove the empty block.");
+    if(/\bdebugger\s*;?/.test(plain))notes.push("A debugger statement is still in your code. Remove it when you finish testing.");
     showLearningCheckMessage(output,notes.length?"JavaScript syntax passed, but the inspector found "+notes.length+" possible issue(s): "+notes.join(" "):"JavaScript syntax passed and no issues were detected by the beginner checks. This does not prove the program's logic or output is correct.",notes.length?"warning":"success");
     return;
   }
