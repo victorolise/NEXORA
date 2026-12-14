@@ -922,6 +922,15 @@ function showLearningCheckMessage(element,message,type="info"){
   element.style.setProperty("font-weight","700","important");
   element.textContent=message;
 }
+function learningLineNumber(code,pattern){
+  const match=code.match(pattern);
+  if(!match||match.index===undefined)return null;
+  return code.slice(0,match.index).split("\n").length;
+}
+function learningLineNote(code,message,pattern){
+  const line=learningLineNumber(code,pattern);
+  return (line?"Line "+line+": ":"")+message;
+}
 function checkLearningCode(){
   const language=$("learningLanguage").value;
   const code=$("learningCode").value.trim();
@@ -1063,13 +1072,13 @@ function checkLearningCode(){
       if(!possible.includes(name))possible.push(name);
     }
     const notes=[];
-    if(possible.length)notes.push("Possible undeclared name(s): "+possible.slice(0,5).join(", ")+". Check for a missing declaration or a spelling mistake. This is a heuristic and may flag names supplied by your own environment.");
-    if(/\bif\s*\([^)]*[^=!<>]=[^=][^)]*\)/.test(plain))notes.push("You used = inside an if condition. A single = changes a value; use === when you want to compare two values.");
-    if(/(^|[^=!])==(?!=)|!=(?!=)/.test(plain))notes.push("You used == or !=. These can compare values in unexpected ways; beginners should usually use === or !==.");
-    if(/\b(?:let|const|var)\s+[A-Za-z_$][\w$]*\s*=\s*undefined\b/.test(plain))notes.push("This variable starts as undefined, which means it has no useful value yet. Give it a starting value if you need one.");
-    if(/\b(?:if|while)\s*\(\s*(?:true|false)\s*\)/.test(plain))notes.push("This condition is always true or always false. Check that you did not mean to compare a variable.");
-    if(/\b(?:if|for|while)\s*\([^)]*\)\s*\{\s*\}/.test(plain))notes.push("This if, for or while block is empty. Add the code you want it to run, or remove the empty block.");
-    if(/\bdebugger\s*;?/.test(plain))notes.push("A debugger statement is still in your code. Remove it when you finish testing.");
+    if(possible.length){const name=possible[0];notes.push(learningLineNote(code,"Possible undeclared name(s): "+possible.slice(0,5).join(", ")+". Check for a missing declaration or a spelling mistake. This is a heuristic and may flag names supplied by your own environment.",new RegExp("\\b"+name.replace(/[.*+?^${}()|[\\]\\]/g,"\\if(possible.length)notes.push("Possible undeclared name(s): "+possible.slice(0,5).join(", ")+". Check for a missing declaration or a spelling mistake. This is a heuristic and may flag names supplied by your own environment.");")+"\\b")));}
+    if(/\bif\s*\([^)]*[^=!<>]=[^=][^)]*\)/.test(plain))notes.push(learningLineNote(code,"You used = inside an if condition. A single = changes a value; use === when you want to compare two values.",/\bif\s*\([^)]*[^=!<>]=[^=][^)]*\)/));
+    if(/(^|[^=!])==(?!=)|!=(?!=)/.test(plain))notes.push(learningLineNote(code,"You used == or !=. These can compare values in unexpected ways; beginners should usually use === or !==.",/(^|[^=!])==(?!=)|!=(?!=)/m));
+    if(/\b(?:let|const|var)\s+[A-Za-z_$][\w$]*\s*=\s*undefined\b/.test(plain))notes.push(learningLineNote(code,"This variable starts as undefined, which means it has no useful value yet. Give it a starting value if you need one.",/\b(?:let|const|var)\s+[A-Za-z_$][\w$]*\s*=\s*undefined\b/));
+    if(/\b(?:if|while)\s*\(\s*(?:true|false)\s*\)/.test(plain))notes.push(learningLineNote(code,"This condition is always true or always false. Check that you did not mean to compare a variable.",/\b(?:if|while)\s*\(\s*(?:true|false)\s*\)/));
+    if(/\b(?:if|for|while)\s*\([^)]*\)\s*\{\s*\}/.test(plain))notes.push(learningLineNote(code,"This if, for or while block is empty. Add the code you want it to run, or remove the empty block.",/\b(?:if|for|while)\s*\([^)]*\)\s*\{\s*\}/));
+    if(/\bdebugger\s*;?/.test(plain))notes.push(learningLineNote(code,"A debugger statement is still in your code. Remove it when you finish testing.",/\bdebugger\s*;?/));
     showLearningCheckMessage(output,notes.length?"JavaScript syntax passed, but the inspector found "+notes.length+" possible issue(s): "+notes.join(" "):"JavaScript syntax passed and no issues were detected by the beginner checks. This does not prove the program's logic or output is correct.",notes.length?"warning":"success");
     return;
   }
