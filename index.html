@@ -902,7 +902,24 @@ async function loadLearningEntries(){
   }).join("");
 }
 function showLearningCheckMessage(element,message,type="info"){
+  const palettes={
+    error:{background:"#3b1018",color:"#ffe8ec",border:"#ff657a",accent:"#ff405e"},
+    warning:{background:"#392609",color:"#fff1c7",border:"#f4b740",accent:"#f59e0b"},
+    success:{background:"#0d3325",color:"#d9ffeb",border:"#36c98a",accent:"#16a36a"},
+    info:{background:"#102c46",color:"#e0f2ff",border:"#56b4f5",accent:"#2798e8"}
+  };
+  const chosen=palettes[type]||palettes.info;
   element.className="learning-check-message is-"+type;
+  element.style.setProperty("display","block","important");
+  element.style.setProperty("background-color",chosen.background,"important");
+  element.style.setProperty("background-image","none","important");
+  element.style.setProperty("color",chosen.color,"important");
+  element.style.setProperty("border","2px solid "+chosen.border,"important");
+  element.style.setProperty("border-left","8px solid "+chosen.accent,"important");
+  element.style.setProperty("padding","14px 16px","important");
+  element.style.setProperty("border-radius","12px","important");
+  element.style.setProperty("font-size","15px","important");
+  element.style.setProperty("font-weight","700","important");
   element.textContent=message;
 }
 function checkLearningCode(){
