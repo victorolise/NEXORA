@@ -884,16 +884,19 @@ function checkLearningCode(){
   const output=$("learningCheckMessage");
   if(!code){output.textContent="Needs fixing: write some code first, then check it again.";return}
   if(language==="HTML"){
-    const cleaned=code.replace(/<!--[\\s\\S]*?-->/g,"");
-    const tags=cleaned.match(/<\\/?[A-Za-z][^>]*>/g)||[];
-    const voidTags=new Set(["area","base","br","col","embed","hr","img","input","link","meta","param","source","track","wbr"]);
+    const parts=code.split("<").slice(1);
     const stack=[];
+    const voidTags=["area","base","br","col","embed","hr","img","input","link","meta","param","source","track","wbr"];
     let issue="";
-    for(const tag of tags){
-      const match=tag.match(/^<\\s*(\\/)?\\s*([A-Za-z][\\w:-]*)/);
-      if(!match)continue;
-      const closing=!!match[1],name=match[2].toLowerCase(),selfClosing=/\\/\\s*>$/.test(tag);
-      if(voidTags.has(name)||selfClosing)continue;
+    for(const part of parts){
+      const close=part.indexOf(">");
+      if(close<0)continue;
+      let token=part.slice(0,close).trim();
+      if(!token||token[0]==="!"||token[0]==="?")continue;
+      const closing=token[0]==="/";
+      if(closing)token=token.slice(1).trim();
+      const name=token.split(" ")[0].split("/")[0].toLowerCase();
+      if(!name||voidTags.includes(name)||token.endsWith("/"))continue;
       if(closing){
         if(!stack.length||stack[stack.length-1]!==name){issue="Check the closing tag for <"+name+">. Make sure tags close in the correct order.";break}
         stack.pop();
@@ -901,24 +904,23 @@ function checkLearningCode(){
     }
     if(!issue&&stack.length)issue="You opened <"+stack[stack.length-1]+"> but did not close it.";
     if(issue){output.textContent="Needs fixing: "+issue;return}
-    if(!tags.length){output.textContent="Needs fixing: I couldn't find an HTML element. Try adding something like <h1>Hello!</h1>.";return}
+    if(!parts.length){output.textContent="Needs fixing: add an HTML element such as <h1>Hello!</h1>.";return}
     output.textContent="Looks good! The basic HTML tag check passed. This is not a full HTML validator.";
     return;
   }
   if(language==="CSS"){
-    const cleaned=code.replace(/\\/\\*[\\s\\S]*?\\*\\//g,"").trim();
     let depth=0,issue="";
-    for(const ch of cleaned){if(ch==="{")depth++;if(ch==="}"){depth--;if(depth<0){issue="There is a closing } without a matching opening {.";break}}}
+    for(const ch of code){if(ch==="{")depth++;if(ch==="}"){depth--;if(depth<0){issue="There is a closing } without a matching opening {.";break}}}
     if(!issue&&depth!==0)issue="A CSS rule is missing a closing }.";
-    if(!issue&&!/^[^{}]+\\{[\\s\\S]*:[\\s\\S]*;?\\s*\\}/.test(cleaned))issue="Add a selector and a rule, for example: p { color: purple; }.";
+    if(!issue&&(!code.includes("{")||!code.includes("}")||!code.includes(":")))issue="Add a selector and a declaration, for example: p { color: purple; }.";
     if(!issue){
-      const rules=cleaned.split("}").filter(x=>x.trim());
-      for(const rule of rules){const body=rule.slice(rule.indexOf("{")+1).trim();if(!body.includes(":")){issue="A CSS declaration needs a property and value separated by a colon, such as color: purple;";break}}
+      const rules=code.split("}");
+      for(const rule of rules){if(rule.trim()&&!rule.includes(":")){issue="A CSS declaration needs a property and value separated by a colon.";break}}
     }
     output.textContent=issue?"Needs fixing: "+issue:"Looks good! The basic CSS structure check passed. This is not a full CSS validator.";
     return;
   }
-  output.textContent=language==="JavaScript"?"JavaScript checking is not available yet. We will add a separate beginner-friendly checker later.":"Choose HTML or CSS to run the beginner checks.";
+  output.textContent=language==="JavaScript"?"JavaScript checking is not available yet. We'll add a separate beginner-friendly checker later.":"Choose HTML or CSS to run the beginner checks.";
 }
 $("checkLearningCode").addEventListener("click",checkLearningCode);
 function runLearningPreview(){
