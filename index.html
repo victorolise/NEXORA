@@ -87,6 +87,11 @@ button,input,textarea{font:inherit}button{cursor:pointer}.app{display:grid;grid-
   box-shadow:0 4px 18px rgba(0,0,0,.18);
 }
 #learningCheckMessage:empty{display:none}
+
+#learningCheckMessage.is-error{background:#3b1018!important;color:#ffe8ec!important;border:2px solid #ff657a!important;border-left:8px solid #ff405e!important}
+#learningCheckMessage.is-warning{background:#392609!important;color:#fff1c7!important;border:2px solid #f4b740!important;border-left:8px solid #f59e0b!important}
+#learningCheckMessage.is-success{background:#0d3325!important;color:#d9ffeb!important;border:2px solid #36c98a!important;border-left:8px solid #16a36a!important}
+#learningCheckMessage.is-info{background:#102c46!important;color:#e0f2ff!important;border:2px solid #56b4f5!important;border-left:8px solid #2798e8!important}
 </style>
 <div class="delete-modal-backdrop" id="editPostModal" role="dialog" aria-modal="true" aria-labelledby="editPostTitle" aria-describedby="editPostDescription">
   <div class="delete-modal">
@@ -896,11 +901,15 @@ async function loadLearningEntries(){
     return '<article class="learning-entry"><h3>'+escapeHTML(entry.title)+'</h3><div class="learning-entry-meta"><span class="learning-entry-badge">'+escapeHTML(entry.language||"Other")+'</span><span class="learning-entry-badge">'+escapeHTML(visibility)+'</span> '+escapeHTML(date)+(own?" · Your work":" · Community practice")+'</div><p>'+escapeHTML(entry.reflection||"")+'</p>'+(entry.code_text?'<pre><code>'+escapeHTML(entry.code_text)+'</code></pre>':"")+'</article>';
   }).join("");
 }
+function showLearningCheckMessage(element,message,type="info"){
+  element.className="learning-check-message is-"+type;
+  element.textContent=message;
+}
 function checkLearningCode(){
   const language=$("learningLanguage").value;
   const code=$("learningCode").value.trim();
   const output=$("learningCheckMessage");
-  if(!code){output.textContent="Write some code first, then check it again.";return}
+  if(!code){showLearningCheckMessage(output,"Write some code first, then check it again.","info");return}
   const findings=[];
   if(language==="HTML"){
     const doc=new DOMParser().parseFromString(code,"text/html");
@@ -942,15 +951,15 @@ function checkLearningCode(){
     const headings=Array.from(doc.querySelectorAll("h1,h2,h3,h4,h5,h6"));
     headings.forEach((el,index)=>{if(index>0){const previous=Number(headings[index-1].tagName.slice(1));const current=Number(el.tagName.slice(1));if(current>previous+1)findings.push("Heading levels skip from "+headings[index-1].tagName+" to "+el.tagName+". Keep heading levels in a logical order.")}});
     if(findings.length){
-      output.textContent="HTML check found "+findings.length+" note(s): "+findings.slice(0,5).join(" ");
+      showLearningCheckMessage(output,"HTML check found "+findings.length+" note(s): "+findings.slice(0,5).join(" "),"warning");
     }else{
-      output.textContent="No common HTML issues were detected. The browser may still repair some invalid HTML automatically; this is not a complete validator.";
+      showLearningCheckMessage(output,"No common HTML issues were detected. The browser may still repair some invalid HTML automatically; this is not a complete validator.","success");
     }
     return;
   }
   if(language==="CSS"){
     if(typeof CSSStyleSheet==="undefined"){
-      output.textContent="This browser does not support the built-in CSS checker. Try an updated browser.";
+      showLearningCheckMessage(output,"This browser does not support the built-in CSS checker. Try an updated browser.","info");
       return;
     }
     try{
@@ -978,14 +987,14 @@ function checkLearningCode(){
     }catch(error){
       findings.push("The browser could not parse this CSS. Check braces, colons, semicolons and property values. "+(error&&error.message?error.message:""));
     }
-    output.textContent=findings.length?"CSS check found "+findings.length+" issue(s): "+findings.slice(0,5).join(" "):"The browser parsed your CSS and found no unsupported declarations. Some design or logic mistakes may still need visual checking.";
+    showLearningCheckMessage(output,findings.length?"CSS check found "+findings.length+" issue(s): "+findings.slice(0,5).join(" "):"The browser parsed your CSS and found no unsupported declarations. Some design or logic mistakes may still need visual checking.",findings.length?"warning":"success");
     return;
   }
   if(language==="JavaScript"){
     try{
       new Function(code);
     }catch(error){
-      output.textContent="JavaScript syntax error: "+(error&&error.message?error.message:"Check your brackets, quotes, parentheses and operators.")+" Fix this syntax error before checking further.";
+      showLearningCheckMessage(output,"JavaScript syntax error: "+(error&&error.message?error.message:"Check your brackets, quotes, parentheses and operators.")+" Fix this syntax error before checking further.","error");
       return;
     }
     const cleaned=[];
@@ -1044,10 +1053,10 @@ function checkLearningCode(){
     if(/\\b(?:if|while)\\s*\\(\\s*(?:true|false)\\s*\\)/.test(plain))notes.push("A condition always uses true or false. Check whether this is intentional, especially in loops.");
     if(/\\b(?:if|for|while)\\s*\\([^)]*\\)\\s*\\{\\s*\\}/.test(plain))notes.push("An empty control block was found. Check whether you forgot to add code inside the braces.");
     if(/\\bdebugger\\s*;?/.test(plain))notes.push("A debugger statement was found. Remove it when you finish debugging.");
-    output.textContent=notes.length?"JavaScript syntax passed, but the inspector found "+notes.length+" possible issue(s): "+notes.join(" "):"JavaScript syntax passed and no issues were detected by the beginner checks. This does not prove the program's logic or output is correct.";
+    showLearningCheckMessage(output,notes.length?"JavaScript syntax passed, but the inspector found "+notes.length+" possible issue(s): "+notes.join(" "):"JavaScript syntax passed and no issues were detected by the beginner checks. This does not prove the program's logic or output is correct.",notes.length?"warning":"success");
     return;
   }
-  output.textContent="Choose HTML, CSS or JavaScript to check your code.";
+  showLearningCheckMessage(output,"Choose HTML, CSS or JavaScript to check your code.","info");
 }
 $("checkLearningCode").addEventListener("click",checkLearningCode);
 function runLearningPreview(){
