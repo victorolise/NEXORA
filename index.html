@@ -944,10 +944,63 @@ function checkLearningCode(){
   if(language==="JavaScript"){
     try{
       new Function(code);
-      output.textContent="JavaScript syntax check passed. This only checks whether the code can be parsed; it does not run the code or detect every undefined variable, logic error or unexpected result.";
     }catch(error){
-      output.textContent="JavaScript syntax error: "+(error&&error.message?error.message:"Check your brackets, quotes, parentheses and operators.")+" This checker reports the browser's parser message; line numbers may vary.";
+      output.textContent="JavaScript syntax error: "+(error&&error.message?error.message:"Check your brackets, quotes, parentheses and operators.")+" Fix this syntax error before checking further.";
+      return;
     }
+    const cleaned=[];
+    let quote="";
+    let lineComment=false;
+    let blockComment=false;
+    for(let i=0;i<code.length;i++){
+      const ch=code[i];
+      const next=code[i+1]||"";
+      if(lineComment){if(ch==="\n"){lineComment=false;cleaned.push("\n")}else cleaned.push(" ");continue}
+      if(blockComment){if(ch==="*"&&next==="/"){cleaned.push("  ");i++;blockComment=false}else cleaned.push(ch==="\n"?"\n":" ");continue}
+      if(quote){
+        if(ch==="\\"){cleaned.push("  ");i++;continue}
+        if(ch===quote)quote="";
+        cleaned.push(ch==="\n"?"\n":" ");
+        continue;
+      }
+      if(ch==="/"&&next==="/"){lineComment=true;cleaned.push("  ");i++;continue}
+      if(ch==="/"&&next==="*"){blockComment=true;cleaned.push("  ");i++;continue}
+      if(ch==="'"||ch==='"'||ch==="\x60"){quote=ch;cleaned.push(" ");continue}
+      cleaned.push(ch);
+    }
+    const plain=cleaned.join("");
+    const declared=new Set();
+    const declarationPattern=/\b(?:let|const|var|function|class|catch)\s+([A-Za-z_$][\w$]*)/g;
+    let match;
+    while((match=declarationPattern.exec(plain)))declared.add(match[1]);
+    const parameterPatterns=[/\bfunction(?:\s+[A-Za-z_$][\w$]*)?\s*\(([^)]*)\)/g,/\(([^()]*)\)\s*=>/g];
+    for(const pattern of parameterPatterns){
+      while((match=pattern.exec(plain))){
+        const names=match[1].match(/[A-Za-z_$][\w$]*/g)||[];
+        for(const name of names)declared.add(name);
+      }
+    }
+    const singleArrow=/\b([A-Za-z_$][\w$]*)\s*=>/g;
+    while((match=singleArrow.exec(plain)))declared.add(match[1]);
+    const globals=new Set(("Array ArrayBuffer BigInt Boolean Date Error EvalError Float32Array Float64Array Infinity Intl JSON Map Math NaN Number Object Promise Proxy RangeError ReferenceError Reflect RegExp Set String Symbol SyntaxError TypeError URIError WeakMap WeakSet WebAssembly arguments alert atob btoa clearInterval clearTimeout console crypto decodeURI decodeURIComponent document encodeURI encodeURIComponent escape fetch history isFinite isNaN localStorage location name navigator parseFloat parseInt performance print prompt requestAnimationFrame screen setInterval setTimeout structuredClone undefined unescape URL URLSearchParams window globalThis self").split(" "));
+    const keywords=new Set(("as async await break case catch class const continue debugger default delete do else export extends false finally for from function get if import in instanceof let new null of return set static super switch this throw true try typeof var void while with yield").split(" "));
+    const tokens=plain.match(/[A-Za-z_$][\w$]*/g)||[];
+    const possible=[];
+    for(let i=0;i<tokens.length;i++){
+      const name=tokens[i];
+      if(keywords.has(name)||globals.has(name)||declared.has(name))continue;
+      const before=plain.slice(0,plain.indexOf(name));
+      const position=plain.indexOf(name);
+      const previous=plain.slice(0,position).trimEnd().slice(-1);
+      const after=plain.slice(position+name.length).trimStart().charAt(0);
+      if(previous==="."||after===":")continue;
+      if(!possible.includes(name))possible.push(name);
+    }
+    const notes=[];
+    if(possible.length)notes.push("Possible undeclared name(s): "+possible.slice(0,5).join(", ")+". Check for a missing declaration or a spelling mistake. This is a heuristic and may flag names supplied by your own environment.");
+    if(/\bif\s*\([^)]*[^=!<>]=[^=][^)]*\)/.test(plain))notes.push("An assignment (=) appears inside an if condition. If you meant to compare values, use === or !== instead.");
+    if(/\b(?:let|const|var)\s+[A-Za-z_$][\w$]*\s*=\s*undefined\b/.test(plain))notes.push("A variable is explicitly set to undefined. Check whether you meant to give it a useful starting value.");
+    output.textContent=notes.length?"JavaScript syntax passed, but the inspector found "+notes.length+" possible issue(s): "+notes.join(" "):"JavaScript syntax passed and no issues were detected by the beginner checks. This does not prove the program's logic or output is correct.";
     return;
   }
   output.textContent="Choose HTML, CSS or JavaScript to check your code.";
