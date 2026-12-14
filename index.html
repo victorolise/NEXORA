@@ -907,7 +907,22 @@ function checkLearningCode(){
       if(trimmed&&!trimmed.includes(">")&&(trimmed[0]==="/"||/[A-Za-z]/.test(trimmed[0]))){findings.push("An HTML tag appears unfinished. Check for a missing >.");break}
     }
     const title=doc.querySelector("title");
-    if(!title)findings.push("Consider adding a <title> inside <head> so the page has a browser-tab title.");
+    if(!title)findings.push("Add a <title> inside <head> so the page has a browser-tab title.");
+    if(!/^\\s*<!doctype\\s+html\\s*>/i.test(code))findings.push("Add <!DOCTYPE html> at the beginning to use modern HTML mode.");
+    const htmlRoot=doc.documentElement;
+    if(htmlRoot&&!htmlRoot.hasAttribute("lang"))findings.push("Add a lang attribute to <html>, for example <html lang='en'>.");
+    const idCounts={};
+    doc.querySelectorAll("[id]").forEach(el=>{idCounts[el.id]=(idCounts[el.id]||0)+1});
+    Object.keys(idCounts).forEach(id=>{if(idCounts[id]>1)findings.push("The id '"+id+"' appears more than once. Each id should be unique.")});
+    doc.querySelectorAll("button").forEach(el=>{if(!el.textContent.trim()&&!el.querySelector("img[alt],svg[aria-label]")&&!el.hasAttribute("aria-label"))findings.push("A button has no readable label. Add button text or an accessible label.")});
+    doc.querySelectorAll("input,select,textarea").forEach(el=>{
+      if(el.type==="hidden"||el.hasAttribute("aria-label")||el.hasAttribute("aria-labelledby"))return;
+      const linked=el.id&&doc.querySelector("label[for='"+CSS.escape(el.id)+"']");
+      if(!linked&&!el.closest("label"))findings.push("A form field may be missing a label. Connect a <label> to it or add an accessible label.");
+    });
+    doc.querySelectorAll("a[target='_blank']").forEach(el=>{const rel=(el.getAttribute("rel")||"").toLowerCase();if(!rel.includes("noopener"))findings.push("A link opening a new tab should include rel='noopener' for safer browsing.")});
+    const headings=Array.from(doc.querySelectorAll("h1,h2,h3,h4,h5,h6"));
+    headings.forEach((el,index)=>{if(index>0){const previous=Number(headings[index-1].tagName.slice(1));const current=Number(el.tagName.slice(1));if(current>previous+1)findings.push("Heading levels skip from "+headings[index-1].tagName+" to "+el.tagName+". Keep heading levels in a logical order.")}});
     if(findings.length){
       output.textContent="HTML check found "+findings.length+" note(s): "+findings.slice(0,5).join(" ");
     }else{
@@ -924,15 +939,22 @@ function checkLearningCode(){
       const sheet=new CSSStyleSheet();
       sheet.replaceSync(code);
       if(!sheet.cssRules.length)findings.push("No CSS rules were found. Add a selector and a rule, such as p { color: purple; }.");
+      const seenSelectors=new Set();
       for(const rule of sheet.cssRules){
         if(rule.type===CSSRule.STYLE_RULE){
           const declarations=rule.style;
           if(!declarations.length)findings.push("The rule for "+rule.selectorText+" is empty.");
+          if(seenSelectors.has(rule.selectorText))findings.push("The selector '"+rule.selectorText+"' appears more than once. This may be intentional, but check whether you meant to combine the rules.");
+          seenSelectors.add(rule.selectorText);
           for(let i=0;i<declarations.length;i++){
             const property=declarations[i];
             const value=declarations.getPropertyValue(property).trim();
             if(!CSS.supports(property,value))findings.push("The declaration '"+property+": "+value+"' is not supported by this browser. Check the property name and value.");
+            if(!value)findings.push("The CSS property '"+property+"' has an empty value.");
           }
+          if(rule.cssText.includes("!important"))findings.push("The rule for "+rule.selectorText+" uses !important. It can be useful, but frequent use makes styles harder to manage.");
+        }else if(rule.type===CSSRule.MEDIA_RULE&&!rule.cssRules.length){
+          findings.push("The @media rule is empty. Add CSS rules inside it or remove it.");
         }
       }
     }catch(error){
@@ -998,8 +1020,12 @@ function checkLearningCode(){
     }
     const notes=[];
     if(possible.length)notes.push("Possible undeclared name(s): "+possible.slice(0,5).join(", ")+". Check for a missing declaration or a spelling mistake. This is a heuristic and may flag names supplied by your own environment.");
-    if(/\bif\s*\([^)]*[^=!<>]=[^=][^)]*\)/.test(plain))notes.push("An assignment (=) appears inside an if condition. If you meant to compare values, use === or !== instead.");
-    if(/\b(?:let|const|var)\s+[A-Za-z_$][\w$]*\s*=\s*undefined\b/.test(plain))notes.push("A variable is explicitly set to undefined. Check whether you meant to give it a useful starting value.");
+    if(/\\bif\\s*\\([^)]*[^=!<>]=[^=][^)]*\\)/.test(plain))notes.push("An assignment (=) appears inside an if condition. If you meant to compare values, use === or !== instead.");
+    if(/(^|[^=!])==(?!=)|!=(?!=)/.test(plain))notes.push("A loose comparison operator (== or !=) was found. Consider === or !== to avoid unexpected type conversions.");
+    if(/\\b(?:let|const|var)\\s+[A-Za-z_$][\\w$]*\\s*=\\s*undefined\\b/.test(plain))notes.push("A variable is explicitly set to undefined. Check whether you meant to give it a useful starting value.");
+    if(/\\b(?:if|while)\\s*\\(\\s*(?:true|false)\\s*\\)/.test(plain))notes.push("A condition always uses true or false. Check whether this is intentional, especially in loops.");
+    if(/\\b(?:if|for|while)\\s*\\([^)]*\\)\\s*\\{\\s*\\}/.test(plain))notes.push("An empty control block was found. Check whether you forgot to add code inside the braces.");
+    if(/\\bdebugger\\s*;?/.test(plain))notes.push("A debugger statement was found. Remove it when you finish debugging.");
     output.textContent=notes.length?"JavaScript syntax passed, but the inspector found "+notes.length+" possible issue(s): "+notes.join(" "):"JavaScript syntax passed and no issues were detected by the beginner checks. This does not prove the program's logic or output is correct.";
     return;
   }
