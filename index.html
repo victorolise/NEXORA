@@ -931,6 +931,41 @@ function learningLineNote(code,message,pattern){
   const line=learningLineNumber(code,pattern);
   return (line?"Line "+line+": ":"")+message;
 }
+function learningFindingLine(code,message,language){
+  let needle=null;
+  if(language==="HTML"){
+    let match=message.match(/Unknown HTML element <([a-z0-9-]+)>/i);
+    if(match)needle="<"+match[1];
+    if(!needle&&message.includes("<img>"))needle="<img";
+    if(!needle&&message.includes("<a>"))needle="<a";
+    match=message.match(/Inline event attribute ([a-z0-9_-]+)/i);
+    if(!needle&&match)needle=match[1];
+    match=message.match(/id ['"]([^'"]+)['"]/i);
+    if(!needle&&match)needle=match[1];
+    if(!needle&&message.includes("unfinished")){
+      const lines=code.split("\n");
+      for(let i=0;i<lines.length;i++)if(lines[i].includes("<")&&!lines[i].includes(">"))return i+1;
+    }
+  }else if(language==="CSS"){
+    let match=message.match(/selector ['"]?([^'"]+)['"]? (?:has no styles|appears more than once)/i);
+    if(!match)match=message.match(/rule for ([^ ]+) uses !important/i);
+    if(match)needle=match[1];
+    match=message.match(/declaration ['"]([a-z-]+)\s*:/i);
+    if(!needle&&match)needle=match[1];
+    match=message.match(/CSS property ['"]([a-z-]+)['"]/i);
+    if(!needle&&match)needle=match[1];
+    if(!needle&&message.includes("@media"))needle="@media";
+  }
+  if(!needle)return null;
+  const position=code.toLowerCase().indexOf(needle.toLowerCase());
+  return position<0?null:code.slice(0,position).split("\n").length;
+}
+function addLearningFindingLines(code,findings,language){
+  return findings.map(message=>{
+    const line=learningFindingLine(code,message,language);
+    return line?"Line "+line+": "+message:message;
+  });
+}
 function checkLearningCode(){
   const language=$("learningLanguage").value;
   const code=$("learningCode").value.trim();
@@ -977,7 +1012,8 @@ function checkLearningCode(){
     const headings=Array.from(doc.querySelectorAll("h1,h2,h3,h4,h5,h6"));
     headings.forEach((el,index)=>{if(index>0){const previous=Number(headings[index-1].tagName.slice(1));const current=Number(el.tagName.slice(1));if(current>previous+1)findings.push("Heading levels skip from "+headings[index-1].tagName+" to "+el.tagName+". Keep heading levels in a logical order.")}});
     if(findings.length){
-      showLearningCheckMessage(output,"HTML check found "+findings.length+" note(s): "+findings.slice(0,5).join(" "),"warning");
+      const located=addLearningFindingLines(code,findings,"HTML");
+      showLearningCheckMessage(output,"HTML check found "+findings.length+" note(s): "+located.slice(0,5).join(" "),"warning");
     }else{
       showLearningCheckMessage(output,"No common HTML issues were detected. The browser may still repair some invalid HTML automatically; this is not a complete validator.","success");
     }
@@ -1013,7 +1049,8 @@ function checkLearningCode(){
     }catch(error){
       findings.push("CSS could not be read. Check that every { has a matching }, each property has a colon (:), and declarations are separated with semicolons (;). "+(error&&error.message?error.message:""));
     }
-    showLearningCheckMessage(output,findings.length?"CSS check found "+findings.length+" issue(s): "+findings.slice(0,5).join(" "):"The browser parsed your CSS and found no unsupported declarations. Some design or logic mistakes may still need visual checking.",findings.length?"warning":"success");
+    const located=addLearningFindingLines(code,findings,"CSS");
+    showLearningCheckMessage(output,findings.length?"CSS check found "+findings.length+" issue(s): "+located.slice(0,5).join(" "):"The browser parsed your CSS and found no unsupported declarations. Some design or logic mistakes may still need visual checking.",findings.length?"warning":"success");
     return;
   }
   if(language==="JavaScript"){
