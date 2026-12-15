@@ -92,6 +92,14 @@ button,input,textarea{font:inherit}button{cursor:pointer}.app{display:grid;grid-
 #learningCheckMessage.is-warning{background:#392609!important;color:#fff1c7!important;border:2px solid #f4b740!important;border-left:8px solid #f59e0b!important}
 #learningCheckMessage.is-success{background:#0d3325!important;color:#d9ffeb!important;border:2px solid #36c98a!important;border-left:8px solid #16a36a!important}
 #learningCheckMessage.is-info{background:#102c46!important;color:#e0f2ff!important;border:2px solid #56b4f5!important;border-left:8px solid #2798e8!important}
+.learning-finding-help{margin:10px 0 16px;padding:13px;border:1px solid var(--line);border-radius:12px;background:#ffffff08}
+.learning-finding-help-title{font-size:13px;font-weight:700;margin:0 0 9px;color:#e9ddff}
+.learning-finding-list{display:flex;flex-wrap:wrap;gap:8px}
+.learning-finding-button{border:1px solid #a78bfa;background:#24183d;color:#f1eaff;border-radius:9px;padding:8px 11px;font:inherit;font-size:12px;text-align:left;cursor:pointer}
+.learning-finding-button:hover,.learning-finding-button:focus{background:#38245b;outline:2px solid #c4b5fd;outline-offset:2px}
+.learning-finding-explanation{margin-top:12px;padding:12px;border-radius:9px;background:#102c46;color:#e0f2ff;font-size:13px;line-height:1.6}
+.learning-finding-explanation strong{display:block;margin-bottom:4px;color:#fff}
+
 </style>
 <div class="delete-modal-backdrop" id="editPostModal" role="dialog" aria-modal="true" aria-labelledby="editPostTitle" aria-describedby="editPostDescription">
   <div class="delete-modal">
@@ -369,6 +377,7 @@ h1 {
         <button class="btn secondary small" type="button" id="runLearningPreview">▶ Run preview</button>
         <button class="btn secondary small" type="button" id="checkLearningCode" style="margin-left:8px">✓ Check my code</button>
         <p id="learningCheckMessage" class="learning-check-message" role="status" aria-live="polite">The inspector checks common HTML, CSS and JavaScript errors. It cannot detect every logic or design mistake.</p>
+        <div id="learningFindingHelp" class="learning-finding-help" style="display:none" aria-live="polite"></div>
         <p id="learningPreviewMessage" class="muted" aria-live="polite">Your preview will appear here.</p>
         <iframe id="learningPreviewFrame" title="Your HTML and CSS practice preview" sandbox="" referrerpolicy="no-referrer" style="display:block;width:100%;min-height:250px;background:#fff;border:1px solid var(--line);border-radius:12px;margin-top:12px"></iframe>
       </div>
@@ -984,6 +993,80 @@ function addLearningFindingLines(code,findings,language){
     return line?"Line "+line+": "+message:message;
   });
 }
+function explainLearningFinding(message,language){
+  const lower=message.toLowerCase();
+  if(language==="HTML"){
+    if(lower.includes("non-empty src"))return "The image tag needs a src value containing the image address or file path. Example: <img src='photo.jpg' alt='A description'>.";
+    if(lower.includes("alt text"))return "Alt text briefly describes an image for people who use screen readers, and it can appear if the image does not load. Add an alt attribute, such as alt='A red bicycle'.";
+    if(lower.includes("unknown html element"))return "The tag name may be misspelled or may not be a standard HTML element. Check the spelling and use a recognised HTML tag.";
+    if(lower.includes("href"))return "The href attribute tells a link where to go. Add a destination, for example <a href='https://example.com'>Visit</a>.";
+    if(lower.includes("doctype"))return "DOCTYPE tells the browser to use modern HTML mode. Put <!DOCTYPE html> at the very beginning of the document.";
+    if(lower.includes("title"))return "Add a <title> inside <head>. The title appears in the browser tab.";
+    if(lower.includes("lang attribute"))return "The lang attribute tells browsers and assistive technology which language the page uses. For English, use <html lang='en'>.";
+    if(lower.includes("unfinished"))return "An HTML tag looks incomplete. Check that its opening tag has a closing angle bracket (>), and check the tag spelling.";
+    if(lower.includes("label"))return "A form field needs a readable label so people know what information to enter. Connect a <label for='fieldId'> to an element with id='fieldId'.";
+    if(lower.includes("button"))return "Give the button readable text or an accessible label, such as aria-label='Open menu'.";
+    if(lower.includes("id"))return "An id should identify only one element on the page. Rename one of the repeated ids so each is unique.";
+    if(lower.includes("heading"))return "Keep headings in a logical order. For example, use an h2 after an h1 rather than jumping straight to h4.";
+    return "This note points to a common HTML accessibility or structure improvement. Check the element and attribute mentioned in the message.";
+  }
+  if(language==="CSS"){
+    if(lower.includes("no css rules"))return "CSS needs a selector and a declaration block. Example: p { color: purple; }.";
+    if(lower.includes("no styles inside"))return "The selector has empty braces. Add a CSS property and value inside, such as color: blue;, or remove the empty rule.";
+    if(lower.includes("not supported"))return "The browser does not recognise this property and value combination. Check the spelling of the property and whether its value is valid.";
+    if(lower.includes("empty value"))return "A CSS property needs a value after the colon. Example: color: purple;.";
+    if(lower.includes("important"))return "!important forces a declaration to take priority over many other rules. It is not always wrong, but try normal CSS order and specificity first.";
+    if(lower.includes("appears more than once"))return "You have repeated the same selector. This can be intentional, but you may be able to combine the declarations into one rule.";
+    if(lower.includes("@media"))return "An @media rule should contain CSS rules inside its braces. Add the styles for that screen condition or remove the empty rule.";
+    if(lower.includes("could not be read"))return "The browser could not parse the CSS. Check that every opening brace has a closing brace, each property has a colon, and declarations end with semicolons.";
+    return "This note identifies a possible CSS issue. Check the selector, property, or value named in the message.";
+  }
+  if(language==="JavaScript"){
+    if(lower.includes("syntax error"))return "A syntax error means JavaScript cannot read the code as written. Check matching brackets, parentheses, quotation marks, and punctuation.";
+    if(lower.includes("possible undeclared"))return "This name may be used before it is declared, or it may be misspelled. Check the spelling and whether you need let, const, or var. This check can sometimes flag valid names supplied by the browser.";
+    if(lower.includes("single = changes"))return "A single = assigns a value. To compare two values in an if condition, use ===. Example: if (score === 20) { ... }.";
+    if(lower.includes("used == or !="))return "Use === and !== for strict comparisons. They avoid some unexpected conversions that can happen with == and !=.";
+    if(lower.includes("starts as undefined"))return "undefined means no value has been assigned. Give the variable a useful starting value, or declare it without assigning undefined if that is what you intend.";
+    if(lower.includes("always true or always false"))return "The condition checks a fixed true or false value, so it does not compare changing information. Check whether you meant something like score > 10.";
+    if(lower.includes("block is empty"))return "The braces contain no instructions. Add the code that should run there, or remove the empty if, for, or while block.";
+    if(lower.includes("debugger statement"))return "debugger is a testing instruction that pauses execution when developer tools are open. Remove it when you have finished debugging.";
+    return "This is a possible JavaScript issue, not always a definite error. Read the note and check the variable, condition, or statement it mentions.";
+  }
+  return "Read the note and inspect the matching line in your code.";
+}
+function renderLearningFindingHelp(findings,language){
+  const panel=$("learningFindingHelp");
+  if(!panel)return;
+  panel.replaceChildren();
+  if(!findings.length){panel.style.display="none";return}
+  panel.style.display="block";
+  const heading=document.createElement("p");
+  heading.className="learning-finding-help-title";
+  heading.textContent="Tap a note to understand it and see how to fix it:";
+  panel.appendChild(heading);
+  const list=document.createElement("div");
+  list.className="learning-finding-list";
+  const explanation=document.createElement("div");
+  explanation.className="learning-finding-explanation";
+  explanation.hidden=true;
+  findings.slice(0,5).forEach((finding,index)=>{
+    const button=document.createElement("button");
+    button.type="button";
+    button.className="learning-finding-button";
+    button.textContent="Explain note "+(index+1);
+    button.addEventListener("click",()=>{
+      explanation.replaceChildren();
+      const title=document.createElement("strong");
+      title.textContent=finding;
+      const detail=document.createElement("span");
+      detail.textContent=explainLearningFinding(finding,language);
+      explanation.append(title,detail);
+      explanation.hidden=false;
+    });
+    list.appendChild(button);
+  });
+  panel.append( list, explanation );
+}
 function checkLearningCode(){
   const language=$("learningLanguage").value;
   const code=$("learningCode").value.trim();
@@ -1031,8 +1114,10 @@ function checkLearningCode(){
     headings.forEach((el,index)=>{if(index>0){const previous=Number(headings[index-1].tagName.slice(1));const current=Number(el.tagName.slice(1));if(current>previous+1)findings.push("Heading levels skip from "+headings[index-1].tagName+" to "+el.tagName+". Keep heading levels in a logical order.")}});
     if(findings.length){
       const located=addLearningFindingLines(code,findings,"HTML");
+      renderLearningFindingHelp(located,"HTML");
       showLearningCheckMessage(output,"HTML check found "+findings.length+" note(s): "+located.slice(0,5).join(" "),"warning");
     }else{
+      renderLearningFindingHelp([],"HTML");
       showLearningCheckMessage(output,"No common HTML issues were detected. The browser may still repair some invalid HTML automatically; this is not a complete validator.","success");
     }
     return;
@@ -1068,6 +1153,7 @@ function checkLearningCode(){
       findings.push("CSS could not be read. Check that every { has a matching }, each property has a colon (:), and declarations are separated with semicolons (;). "+(error&&error.message?error.message:""));
     }
     const located=addLearningFindingLines(code,findings,"CSS");
+    renderLearningFindingHelp(located,"CSS");
     showLearningCheckMessage(output,findings.length?"CSS check found "+findings.length+" issue(s): "+located.slice(0,5).join(" "):"The browser parsed your CSS and found no unsupported declarations. Some design or logic mistakes may still need visual checking.",findings.length?"warning":"success");
     return;
   }
@@ -1134,6 +1220,7 @@ function checkLearningCode(){
     if(/\b(?:if|while)\s*\(\s*(?:true|false)\s*\)/.test(plain))notes.push(learningLineNote(code,"This condition is always true or always false. Check that you did not mean to compare a variable.",/\b(?:if|while)\s*\(\s*(?:true|false)\s*\)/));
     if(/\b(?:if|for|while)\s*\([^)]*\)\s*\{\s*\}/.test(plain))notes.push(learningLineNote(code,"This if, for or while block is empty. Add the code you want it to run, or remove the empty block.",/\b(?:if|for|while)\s*\([^)]*\)\s*\{\s*\}/));
     if(/\bdebugger\s*;?/.test(plain))notes.push(learningLineNote(code,"A debugger statement is still in your code. Remove it when you finish testing.",/\bdebugger\s*;?/));
+    renderLearningFindingHelp(notes,"JavaScript");
     showLearningCheckMessage(output,notes.length?"JavaScript syntax passed, but the inspector found "+notes.length+" possible issue(s): "+notes.join(" "):"JavaScript syntax passed and no issues were detected by the beginner checks. This does not prove the program's logic or output is correct.",notes.length?"warning":"success");
     return;
   }
