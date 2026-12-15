@@ -947,9 +947,27 @@ function learningFindingLine(code,message,language){
       for(let i=0;i<lines.length;i++)if(lines[i].includes("<")&&!lines[i].includes(">"))return i+1;
     }
   }else if(language==="CSS"){
-    let match=message.match(/selector ['"]?([^'"]+)['"]? (?:has no styles|appears more than once)/i);
-    if(!match)match=message.match(/rule for ([^ ]+) uses !important/i);
-    if(match)needle=match[1];
+    let match=message.match(/selector ['"]?([^'"]+)['"]? has no styles/i);
+    if(match){
+      const selector=match[1];
+      const selectorPosition=code.indexOf(selector);
+      const openBrace=selectorPosition>=0?code.indexOf("{",selectorPosition+selector.length):-1;
+      const closeBrace=openBrace>=0?code.indexOf("}",openBrace+1):-1;
+      if(openBrace>=0&&closeBrace>openBrace){
+        const block=code.slice(openBrace+1,closeBrace);
+        const declaration=/[A-Za-z-]+\\s*:/g.exec(block);
+        if(declaration){
+          const declarationPosition=openBrace+1+declaration.index;
+          return code.slice(0,declarationPosition).split("\\n").length;
+        }
+      }
+      needle=selector;
+    }
+    if(!needle){
+      match=message.match(/selector ['"]?([^'"]+)['"]? appears more than once/i);
+      if(!match)match=message.match(/rule for ([^ ]+) uses !important/i);
+      if(match)needle=match[1];
+    }
     match=message.match(/declaration ['"]([a-z-]+)\s*:/i);
     if(!needle&&match)needle=match[1];
     match=message.match(/CSS property ['"]([a-z-]+)['"]/i);
