@@ -955,10 +955,10 @@ function learningFindingLine(code,message,language){
       const closeBrace=openBrace>=0?code.indexOf("}",openBrace+1):-1;
       if(openBrace>=0&&closeBrace>openBrace){
         const block=code.slice(openBrace+1,closeBrace);
-        const declaration=/[A-Za-z-]+\\s*:/g.exec(block);
+        const declaration=/[A-Za-z-]+\s*:/g.exec(block);
         if(declaration){
           const declarationPosition=openBrace+1+declaration.index;
-          return code.slice(0,declarationPosition).split("\\n").length;
+          return code.slice(0,declarationPosition).split("\n").length;
         }
       }
       needle=selector;
