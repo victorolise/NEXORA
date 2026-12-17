@@ -1,17 +1,23 @@
-NEXORA 2.4 — FOUNDER PROFILE EDITION
+VECTRICK — PROJECT NOTES
 
-HOW TO OPEN
-1. Extract this ZIP file.
-2. Open the NEXORA-2.4 folder.
-3. Double-click index.html.
+LIVE WEBSITE
+https://victorolise.github.io/VECTRICK/
 
-WHAT'S NEW
-- Victor's NEXORA founder profile is pre-filled as a preview.
-- Added the custom Victor × NEXORA logo to the profile and creator areas.
-- Added founder role, username, country and favourite game details.
-- Bio and interests can still be edited and saved in this browser.
-- Includes the NEXORA 2.3 community categories and creator profile preview.
+ABOUT
+VECTRICK is a gaming, technology and creator community built around PLAY • CREATE • CONNECT.
+
+PROJECT FILES
+- index.html contains the website.
+- assets and image files support the website's appearance and features.
+- README.md contains the short project overview.
+
+TECHNOLOGY
+- GitHub Pages hosts the website.
+- Supabase provides authentication and shared database features.
 
 IMPORTANT
-This remains a front-end local demo. Profile details and posts are saved only in this browser. Visitors do not share data. There are no real accounts, shared database, live leaderboard, payments, or secure owner permissions. Do not treat the Owner Dashboard preview as a private admin area.
-Keep private information such as your phone number, home address and school off public profiles.
+- Keep the Supabase project configuration and website files in sync when changing authentication URLs.
+- Never place private keys, passwords, or other secrets in public website code.
+- Test important features after making changes to the website or its authentication settings.
+
+This file is supplementary project documentation. For the current website, visit the live address above.
