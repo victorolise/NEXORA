@@ -1079,6 +1079,7 @@ function checkLearningCode(){
   const language=$("learningLanguage").value;
   const code=$("learningCode").value.trim();
   const output=$("learningCheckMessage");
+  renderLearningFindingHelp([] ,language);
   if(!code){showLearningCheckMessage(output,"Write some code first, then check it again.","info");return}
   const findings=[];
   if(language==="HTML"){
